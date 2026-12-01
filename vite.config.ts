@@ -7,6 +7,7 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 5173,
     allowedHosts: true,
+    watch: { ignored: ['**/android/**', '**/dist/**', '**/.github/**'] },
   },
   build: { target: 'es2020', chunkSizeWarningLimit: 1200 },
 });
