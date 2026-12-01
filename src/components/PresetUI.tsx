@@ -1,7 +1,8 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { usePlayer } from '../store';
 import { Icon } from './Icon';
 import { presetChips, type Preset } from '../lib/presets';
+import { runOrbitTest, type OrbitTestResult } from '../lib/orbitTest';
 
 /* ────────────────────────────────────────────────────────────
    EqCurve — a real frequency-response fingerprint drawn from the
@@ -104,6 +105,20 @@ export function IntensitySlider({ compact = false }: { compact?: boolean }) {
 /* ── hero: what is playing right now ──────────────────────── */
 export function PresetHero({ compact = false }: { compact?: boolean }) {
   const { preset, presetIntensity, tuned, resetTune, backend, abCompare, tryDsp, loading } = usePlayer();
+  const [test, setTest] = useState<OrbitTestResult | null>(null);
+  const [testing, setTesting] = useState(false);
+
+  const startTest = async () => {
+    setTesting(true);
+    setTest(null);
+    try {
+      setTest(await runOrbitTest());
+    } catch {
+      setTest({ stereo: false, left: 0, right: 0, verdict: 'Test fail hua — dobara try karo.' });
+    } finally {
+      setTesting(false);
+    }
+  };
   return (
     <div className="relative overflow-hidden rounded-2xl border border-accent/35 bg-accent/[0.06] p-3">
       <div className="flex items-start justify-between gap-2">
@@ -133,24 +148,49 @@ export function PresetHero({ compact = false }: { compact?: boolean }) {
             Embed mode — abhi sirf speed lag rahi hai. EQ / 8D / reverb ke liye direct stream chahiye.
           </p>
           <button
-            onClick={() => void tryDsp()}
+            onClick={() => void tryDsp(true)}
             disabled={loading}
             className="mt-1.5 rounded-full border border-amber-400/50 px-2.5 py-1 text-[10.5px] font-medium text-amber-200 disabled:opacity-50"
           >
             {loading ? 'Try ho raha hai…' : 'DSP try karo'}
           </button>
         </div>
-      ) : (
+      ) : null}
+
+      <div className="mt-2 grid grid-cols-2 gap-1.5">
         <button
-          onPointerDown={() => abCompare(true)}
-          onPointerUp={() => abCompare(false)}
-          onPointerLeave={() => abCompare(false)}
-          onPointerCancel={() => abCompare(false)}
-          className="mt-2 flex w-full select-none items-center justify-center gap-1.5 rounded-lg border border-line py-1.5 text-[10.5px] text-muted active:border-accent/60 active:text-accent"
+          onClick={() => void startTest()}
+          disabled={testing}
+          className="flex items-center justify-center gap-1.5 rounded-lg border border-line py-1.5 text-[10.5px] text-muted active:border-accent/60 active:text-accent disabled:opacity-50"
         >
-          <Icon name="wave" size={12} /> Hold karke original suno (A/B)
+          <Icon name="waveform" size={12} />
+          {testing ? 'Test chal raha…' : '8D test'}
         </button>
+        {backend !== 'yt' && (
+          <button
+            onPointerDown={() => abCompare(true)}
+            onPointerUp={() => abCompare(false)}
+            onPointerLeave={() => abCompare(false)}
+            onPointerCancel={() => abCompare(false)}
+            className="flex select-none items-center justify-center gap-1.5 rounded-lg border border-line py-1.5 text-[10.5px] text-muted active:border-accent/60 active:text-accent"
+          >
+            <Icon name="wave" size={12} /> Hold · original
+          </button>
+        )}
+      </div>
+
+      {test && (
+        <div
+          className={`mt-2 rounded-lg border px-2 py-1.5 text-[10.5px] leading-snug ${
+            test.stereo
+              ? 'border-emerald-400/35 bg-emerald-400/10 text-emerald-300'
+              : 'border-amber-400/35 bg-amber-400/10 text-amber-300'
+          }`}
+        >
+          {test.verdict}
+        </div>
       )}
+
     </div>
   );
 }

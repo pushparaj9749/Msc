@@ -74,7 +74,7 @@ export function NowPlaying() {
     if (!presetPulse) return;
     const p = PRESETS.find((x) => x.id === presetId);
     if (!p) return;
-    setToast(p.name);
+    setToast(p.orbit > 0.4 ? `${p.name} · 8D — headphones pe best 🎧` : p.name);
     const t = setTimeout(() => setToast(null), 1600);
     return () => clearTimeout(t);
   }, [presetPulse]);

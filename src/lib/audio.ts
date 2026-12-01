@@ -46,10 +46,12 @@ export class AudioEngine {
   private sideInv!: GainNode;
   private merger!: ChannelMergerNode;
 
-  /* 8D orbit */
+  /* 8D orbit — HRTF depth + a hard auto-pan so the movement is impossible to miss */
   private panner!: PannerNode;
   private orbitWet!: GainNode;
   private orbitDry!: GainNode;
+  private orbitBus!: GainNode;
+  private autoPan!: StereoPannerNode;
 
   /* reverb */
   private rxIn!: GainNode;
@@ -169,6 +171,9 @@ export class AudioEngine {
     this.orbitWet.gain.value = 0;
     this.orbitDry = ctx.createGain();
     this.orbitDry.gain.value = 1;
+    this.orbitBus = ctx.createGain();
+    this.autoPan = ctx.createStereoPanner();
+    this.autoPan.pan.value = 0;
 
     /* reverb */
     this.preDelay = ctx.createDelay(0.2);
@@ -218,12 +223,13 @@ export class AudioEngine {
     this.merger.connect(this.orbitDry);
     this.merger.connect(this.panner);
     this.panner.connect(this.orbitWet);
+    this.orbitDry.connect(this.orbitBus);
+    this.orbitWet.connect(this.orbitBus);
+    this.orbitBus.connect(this.autoPan);
     this.rxIn = ctx.createGain();
     this.rxIn.gain.value = 0.9;
-    this.orbitDry.connect(this.rxDry);
-    this.orbitWet.connect(this.rxDry);
-    this.orbitDry.connect(this.rxIn);
-    this.orbitWet.connect(this.rxIn);
+    this.autoPan.connect(this.rxDry);
+    this.autoPan.connect(this.rxIn);
 
     this.rxIn.connect(this.preDelay);
     this.preDelay.connect(this.convolver);
@@ -383,7 +389,9 @@ export class AudioEngine {
     /* headroom: loud bass presets get pulled back so nothing clips */
     const boost =
       Math.max(0, preset.sub * k) + Math.max(0, preset.bass * k) * 0.8 +
-      Math.max(0, preset.low * k) * 0.3 + Math.max(0, preset.air * k) * 0.2;
+      Math.max(0, preset.low * k) * 0.3 + Math.max(0, preset.air * k) * 0.2 +
+      // hard-panning a stereo source sums energy into one ear, so duck a little
+      (this.orbitTarget > 0.03 ? 8 * this.orbitTarget : 0);
     const cut = Math.max(0, -preset.mid * k) * 0.15 + Math.max(0, -preset.low * k) * 0.15;
     this.headroom = clamp(1 / (1 + (boost - cut) * 0.021), 0.45, 1.1);
     ramp(this.master.gain, this.mode === 'safe' ? 0 : this.headroom, 0.12);
@@ -395,14 +403,28 @@ export class AudioEngine {
 
   private startOrbit() {
     if (this.orbitRaf) return;
-    const tick = () => {
+    let last = 0;
+    const tick = (ts?: number) => {
       if (!this.ctx) return;
-      this.orbitPhase += 0.004 + this.orbitTarget * 0.0075;
-      const r = 1.4 + this.orbitTarget * 1.6;
-      const x = Math.sin(this.orbitPhase) * r * this.orbitTarget;
-      const z = Math.cos(this.orbitPhase) * r * this.orbitTarget;
-      const y = Math.sin(this.orbitPhase * 0.5) * 0.5 * this.orbitTarget;
-      this.movePanner(x, y, z, 0.06);
+      const now = typeof ts === 'number' ? ts : Date.now();
+      const dt = last ? Math.min(0.1, (now - last) / 1000) : 0.016;
+      last = now;
+      // time-based, so a 120 Hz screen spins at exactly the same speed as a 60 Hz one
+      this.orbitPhase += dt * (0.45 + this.orbitTarget * 1.0);
+
+      const swing = Math.sin(this.orbitPhase);
+      // stage 1 — HRTF: small radius keeps the level steady, gives the
+      // "behind the head" shading that a plain pan cannot do
+      const r = 0.9 + this.orbitTarget * 0.9;
+      this.movePanner(swing * r, Math.sin(this.orbitPhase * 0.5) * 0.35, Math.cos(this.orbitPhase) * r, 0.05);
+
+      // stage 2 — hard L/R auto-pan: this is the part you feel even on a
+      // cheap pair of earbuds, and it survives engines without 3D audio
+      try {
+        this.autoPan.pan.setTargetAtTime(swing * 0.92 * this.orbitTarget, this.ctx.currentTime, 0.05);
+      } catch {
+        /* no StereoPannerNode */
+      }
       this.orbitRaf = requestAnimationFrame(tick);
     };
     this.orbitRaf = requestAnimationFrame(tick);
@@ -413,6 +435,11 @@ export class AudioEngine {
     this.orbitRaf = 0;
     if (!this.ctx) return;
     this.movePanner(0, 0, 0, 0.2);
+    try {
+      this.autoPan.pan.setTargetAtTime(0, this.ctx.currentTime, 0.12);
+    } catch {
+      /* no StereoPannerNode */
+    }
   }
 
   /** positionX/Y/Z are AudioParams on new engines, plain methods on old ones. */

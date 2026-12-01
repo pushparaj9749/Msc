@@ -99,7 +99,7 @@ type PlayerState = {
   /** hold-to-compare: true routes raw audio around the DSP. */
   abCompare: (on: boolean) => void;
   /** try to move the current track from the embed onto a direct stream */
-  tryDsp: () => Promise<void>;
+  tryDsp: (force?: boolean) => Promise<void>;
 
   queue: Track[];
   index: number;
@@ -189,6 +189,14 @@ export const usePlayer = create<PlayerState>()(
         setAllPresets(p, get().presetIntensity);
         if (get().backend === 'yt') youtube.setRate(p.rate);
         set({ presetId: p.id, preset: p, presetPulse: Date.now(), presetTune: {}, tuned: false });
+
+        // A preset you can hear is the whole point: if this one needs real DSP
+        // and we are stuck on the embed, quietly go looking for a direct stream.
+        const eq = Math.abs(p.sub) + Math.abs(p.bass) + Math.abs(p.low) +
+          Math.abs(p.mid) + Math.abs(p.high) + Math.abs(p.air);
+        const needsDsp = p.orbit > 0.03 || p.wet > 0.08 || p.drive > 0.05 ||
+          Math.abs(p.width - 1) > 0.02 || eq > 2.5;
+        if (needsDsp && get().backend === 'yt') void get().tryDsp();
       },
       setPresetIntensity: (v) => {
         const k = Math.max(0, Math.min(1.6, v));
@@ -205,20 +213,30 @@ export const usePlayer = create<PlayerState>()(
         set({ preset, presetTune, tuned: true });
       },
       abCompare: (on) => setAllModes(on ? 'safe' : 'studio'),
-      tryDsp: async () => {
+      tryDsp: async (force = false) => {
         const s = get();
-        if (!s.current) return;
+        if (!s.current || s.backend === 'audio' || dspTrying) return;
+        // never hammer the mirrors once a track has already refused to give a
+        // direct stream — the explicit button tap can still force one retry
+        if (!force && dspFailed.has(s.current.id)) return;
+        dspTrying = true;
+        // keep the song where it was instead of starting over
+        const resumeAt = Math.max(0, youtube.currentTime || s.position || 0);
         set({ loading: true, error: null });
         try {
-          // warms the stream cache; playIndex then hits it instantly
+          // warms the stream cache + proves it is CORS-clean; playIndex then hits it
           await resolveAudio(s.current.id);
           await get().playIndex(s.index);
+          if (get().backend === 'audio' && resumeAt > 2) activeDeck().seek(resumeAt);
           set({ loading: false });
         } catch {
+          if (s.current) dspFailed.add(s.current.id);
           set({
             loading: false,
-            error: 'Direct stream nahi mila — abhi embed chalega, usme sirf speed preset lagti hai.',
+            error: 'Direct stream nahi mila — is gaane pe DSP nahi chalega (embed chalu hai).',
           });
+        } finally {
+          dspTrying = false;
         }
       },
       resetTune: () => {
@@ -505,6 +523,10 @@ export const usePlayer = create<PlayerState>()(
 
 /** True dual-deck crossfade: next track fades in while the current one fades out. */
 let fading = false;
+/** guards the "please find me a direct stream" retry */
+let dspTrying = false;
+/** tracks that already refused a direct stream, so we stop asking */
+const dspFailed = new Set<string>();
 
 function maybeCrossfade() {
   const s = usePlayer.getState();
