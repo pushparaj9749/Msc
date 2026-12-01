@@ -27,7 +27,7 @@
 
 | Element | Decision |
 |---|---|
-| **Logo / Wordmark** | Pipeline: **AI concept image → hand-coded `<svg>` (clean vector paths) → animated opening sequence** (wave "breathe" + audio-reactive bars). Scalable + smoothly animatable. |
+| **Logo / Wordmark** | **PNG-first.** Master = user's 1254×1254 PNG (full lockup + transparent mark). Animate the PNG for splash/opening. **SVG sirf fallback** (bade print / infinite scale) — dekho `docs/brand/README.md`. |
 | **Buttons / Icons** | **Professional icon library** (Lucide/etc.) for 90% of common icons + **custom brand SVGs** for signature features (09D pad, visualizer, turntable, orbits, presets) |
 | **Fonts** | **Quality first** — premium free fonts self-hosted (Inter / Space Grotesk / Sora class). Offline-safe. |
 | **Illustrations / empty states** | Curated free premium illustrations where it adds richness; custom SVG for signature art. My call for best look. |
