@@ -19,6 +19,17 @@
 | Performance | Phone **garam nahi hona chahiye**, battery bachani hai |
 | First Launch | **Clean minimal player** by default |
 
+### 🔒 GOLDEN RULE — "OFF by default, ON from Settings"
+
+Har advanced feature (C1–C11, visualizers, presets, gestures, sleep mode, jam, ambience, weather,
+slowed+reverb, vinyl shelf, journal, pomodoro, driving mode, etc.) **default band rahega**.
+
+- Default UI = **saada normal music player** — sirf search, play, next/prev, queue, volume.
+- Koi bhi feature **sirf tab** UI mein dikhega jab user **Settings → Feature Lab** se usko ON karega.
+- ON karte hi woh apni jagah (tab / button / panel) **appear** karega — OFF karte hi **gayab**.
+- State `localStorage` me save — dobara open karne pe yaad rahega.
+- **Exception:** sirf yeh hamesha ON hain — Play/Pause, Next/Prev, Seek, Volume, Search, Queue.
+
 ---
 
 ## 0.5 Asset & Design Policy — "Premium Polish, No Boring" ✅ LOCKED
@@ -237,24 +248,24 @@ Pull-to-refresh vinyl • Long-press radial menu • Magnetic snap slider • Sh
 
 ---
 
-## 6.5 Candidate Ideas — Round 3 🆕 (approval pending)
+## 6.5 Round 3 Features ✅ LOCKED (C1–C11)
 
-Naye ideas jo abhi tak final nahi hue. Sab **₹0 cost, no DB, no paid API**.
+User ne approve kiye. **C12 (Hidden Easter Eggs) reject** — nahi banega.
+Sab **₹0 cost, no DB, no paid API**, aur **default OFF** — Settings se enable karna padega.
 
-| # | Idea | Kya hai | Cost |
+| # | Idea | Kya hai | Status |
 |---|---|---|---|
-| C1 | **Focus Engine (Pomodoro × Music)** | 25 min focus session → 5 min break, dono ke liye alag vibe/volume. Break pe soft "bell + deep breath" prompt. Streak + daily focus minutes. | Free |
-| C2 | **Ambience Mixer** | Gaane ke upar apni pasand ki aawaz mix karo — 🌧 Rain, ☕ Cafe, 🚂 Train, 🔥 Fireplace, 🌊 Ocean. Sab **Web Audio se generated** (koi audio file nahi, ~0 KB). Volume slider per layer. | Free |
-| C3 | **Slowed + Reverb / Nightcore Studio** | Ek tap mein `0.8× slowed+reverb` ya `1.2× nightcore`, sath mein **tape wobble + vinyl crackle** warmth. Insta-reel wala sound, bilkul free. | Free |
-| C4 | **Weather Sync** | Open-Meteo (free, no key) se mausam lo → baarish = lo-fi/soft, dhoop = upbeat, raat = chill. Ek toggle, permission optional. | Free |
-| C5 | **Jam Sync (multi-device)** | PeerJS/WebRTC se 2–5 phone **same gaana, same second** pe — ek host, baaki join (QR/link). Cursor sync + chat nahi, sirf music. | Free |
-| C6 | **Motion Gestures** | 📱 **Belti hui phone ko shake** karo → next song. **Face-down rakho** → pause. **Ulat kar rakho** (screen neeche) → auto next-after-end. DeviceMotion API. | Free |
-| C7 | **Decision Wheel** | "Kya sunu?" — gaane/artist/genre ka **wheel ghumao**, ek pe ruk jaye. Indecisive moments ka solution. | Free |
-| C8 | **Song Journal** | Har gaane ke saath apna note likho — *"yeh gaana 12th ke last day pe suna tha"*. Date-locked time capsule bhi. Sab localStorage. | Free |
-| C9 | **3D Vinyl Shelf** | Library ko 3D space mein **records ki shelf** ki tarah browse karo — record uthao, sleeve ghumao, needle drop. (Visualizer #13 ke roop mein bhi) | Free |
-| C10 | **Driving Mode** | Bade buttons (4 max), voice-only control, screen auto-dim, "eyes free" — car mount ke liye. Haptic skip. | Free |
-| C11 | **Gaana Recovery** | App band/refresh/crash ho jaye → **exact second** se wapas (position persist, 5 sec interval). | Free |
-| C12 | **Hidden Easter Eggs** | Konami code, logo ko 7 baar tap, "09D" type karo → secret themes/presets unlock. Fun + shareable. | Free |
+| C1 | **Focus Engine (Pomodoro × Music)** | 25 min focus session → 5 min break, dono ke liye alag vibe/volume. Break pe soft "bell + deep breath" prompt. Streak + daily focus minutes. | ✅ Locked |
+| C2 | **Ambience Mixer** | Gaane ke upar apni pasand ki aawaz mix karo — 🌧 Rain, ☕ Cafe, 🚂 Train, 🔥 Fireplace, 🌊 Ocean. Sab **Web Audio se generated** (koi audio file nahi, ~0 KB). Volume slider per layer. | ✅ Locked |
+| C3 | **Slowed + Reverb / Nightcore Studio** | Ek tap mein `0.8× slowed+reverb` ya `1.2× nightcore`, sath mein **tape wobble + vinyl crackle** warmth. Insta-reel wala sound, bilkul free. | ✅ Locked |
+| C4 | **Weather Sync** | Open-Meteo (free, no key) se mausam lo → baarish = lo-fi/soft, dhoop = upbeat, raat = chill. Ek toggle, permission optional. | ✅ Locked |
+| C5 | **Jam Sync (multi-device)** | PeerJS/WebRTC se 2–5 phone **same gaana, same second** pe — ek host, baaki join (QR/link). Cursor sync + chat nahi, sirf music. | ✅ Locked |
+| C6 | **Motion Gestures** | 📱 **Belti hui phone ko shake** karo → next song. **Face-down rakho** → pause. **Ulat kar rakho** (screen neeche) → auto next-after-end. DeviceMotion API. | ✅ Locked |
+| C7 | **Decision Wheel** | "Kya sunu?" — gaane/artist/genre ka **wheel ghumao**, ek pe ruk jaye. Indecisive moments ka solution. | ✅ Locked |
+| C8 | **Song Journal** | Har gaane ke saath apna note likho — *"yeh gaana 12th ke last day pe suna tha"*. Date-locked time capsule bhi. Sab localStorage. | ✅ Locked |
+| C9 | **3D Vinyl Shelf** | Library ko 3D space mein **records ki shelf** ki tarah browse karo — record uthao, sleeve ghumao, needle drop. (Visualizer #13 ke roop mein bhi) | ✅ Locked |
+| C10 | **Driving Mode** | Bade buttons (4 max), voice-only control, screen auto-dim, "eyes free" — car mount ke liye. Haptic skip. | ✅ Locked |
+| C11 | **Gaana Recovery** | App band/refresh/crash ho jaye → **exact second** se wapas (position persist, 5 sec interval). | ✅ Locked |
 
 ---
 
@@ -300,6 +311,17 @@ Naye ideas jo abhi tak final nahi hue. Sab **₹0 cost, no DB, no paid API**.
 | 7 | P2P Jam Room + QR/Link sharing | 🟡 Planned |
 | 8 | Synced lyrics + karaoke | 🟡 Planned |
 | 9 | Gesture / turntable / soundpad extras | 🟡 Planned |
+| 10 | C1 Focus Engine (Pomodoro) | ✅ Locked (default OFF) |
+| 11 | C2 Ambience Mixer | ✅ Locked (default OFF) |
+| 12 | C3 Slowed+Reverb / Nightcore | ✅ Locked (default OFF) |
+| 13 | C4 Weather Sync | ✅ Locked (default OFF) |
+| 14 | C5 Jam Sync (PeerJS) | ✅ Locked (default OFF) |
+| 15 | C6 Motion Gestures | ✅ Locked (default OFF) |
+| 16 | C7 Decision Wheel | ✅ Locked (default OFF) |
+| 17 | C8 Song Journal | ✅ Locked (default OFF) |
+| 18 | C9 3D Vinyl Shelf | ✅ Locked (default OFF) |
+| 19 | C10 Driving Mode | ✅ Locked (default OFF) |
+| 20 | C11 Gaana Recovery | ✅ Locked (default OFF) |
 
 ---
 
