@@ -1,5 +1,10 @@
 # 🔑 Keystore Setup — APK ki "Identity"
 
+> ## ✅ STATUS: DONE (01 Dec 2026)
+> User ne Termux se keystore generate kiya aur GitHub Secrets add kar diye.
+> **Ab har APK build same key se sign hoga → update bina uninstall.**
+> Bacha hua kaam: (1) backup confirm, (2) APK workflow file (app code banne ke baad).
+
 Yeh ek hi baar karna hai. **10–15 minute.**
 
 > **Kya hai ye?** Android har app ko ek **digital signature** deta hai. Agar har build ka signature
