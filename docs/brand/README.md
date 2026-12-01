@@ -6,13 +6,17 @@
 
 **Tagline:** `09D SPATIAL AUDIO`
 
-## 2. First-Pass Vector Interpretation (SVG)
+## 2. Vector Mark (SVG) — traced from the reference
 
-![AnkitWave 09D SVG mark](./ankitwave-09d-mark.svg)
+![AnkitWave 09D SVG mark](./ankitwave-09d-mark-preview.png)
 
-- File: [`ankitwave-09d-mark.svg`](./ankitwave-09d-mark.svg)
-- Chrome gradient + 3 layered ribbons (depth) + cyan neon edge glow
-- **Status:** 🟡 First pass — final trace will match the reference more closely
+- Vector file: [`ankitwave-09d-mark.svg`](./ankitwave-09d-mark.svg)
+- PNG preview: [`ankitwave-09d-mark-preview.png`](./ankitwave-09d-mark-preview.png)
+- **How it was built:** the reference render was traced (outline extraction → Ramer–Douglas–Peucker
+  simplification → corner-preserving smoothing), then rebuilt as clean SVG paths with a chrome
+  linear gradient, a neon-cyan seam layer and a soft glow filter.
+- **Status:** 🟢 Good — geometry matches the reference; still 100% scalable and editable
+- **Next:** simplified flat variant for 16–32px favicon + single-colour mono variant
 
 ## 3. Palette (extracted from reference)
 
