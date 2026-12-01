@@ -303,31 +303,35 @@ Sab **₹0 cost, no DB, no paid API**, aur **default OFF** — Settings se enabl
 
 ## 9. Feature Tracker
 
+**Build status (v0.1.0):** core app shipped. Rows marked ✅ Built are running in the app today.
+
 | # | Feature | Status |
 |---|---|---|
-| 0 | Clean minimal first launch + Settings Feature Lab | ✅ Idea locked |
-| 0.5 | **100% Hand-coded SVG design system** (no downloaded assets, no icon packs) | ✅ Rule locked |
-| 1 | Signature 09D Slow Head-Orbit preset | ✅ Idea locked |
-| 2 | 100+ Themes Gallery (UI + 3D sync) | ✅ Idea locked |
-| 3 | 120+ Audio Preset Mega-Vault | ✅ Idea locked |
-| 4 | Screen-off audio-only + Zero-Heat GPU freeze + lock-screen controls | ✅ Idea locked |
-| 5 | Animation & Effects Vault | ✅ Idea locked |
-| 6 | 3D visualizer scenes (4+) | ✅ Locked |
-| 7 | P2P Jam Room + QR/Link sharing | ✅ Locked |
-| 8 | Synced lyrics + karaoke | ✅ Locked |
-| 9 | Gesture / turntable / soundpad extras | ✅ Locked |
-| 10 | C1 Focus Engine (Pomodoro) | ✅ Locked (default OFF) |
-| 11 | C2 Ambience Mixer | ✅ Locked (default OFF) |
-| 12 | C3 Slowed+Reverb / Nightcore | ✅ Locked (default OFF) |
-| 13 | C4 Weather Sync | ✅ Locked (default OFF) |
-| 14 | C5 Jam Sync (PeerJS) | ✅ Locked (default OFF) |
-| 15 | C6 Motion Gestures | ✅ Locked (default OFF) |
-| 16 | C7 Decision Wheel | ✅ Locked (default OFF) |
-| 17 | C8 Song Journal | ✅ Locked (default OFF) |
-| 18 | C9 3D Vinyl Shelf | ✅ Locked (default OFF) |
-| 19 | C10 Driving Mode | ✅ Locked (default OFF) |
-| 20 | C11 Gaana Recovery | ✅ Locked (default OFF) |
+| 0 | Clean minimal first launch + Settings Feature Lab | ✅ Built |
+| 1 | Signature 09D Slow Head-Orbit preset | ✅ Built |
+| 2 | Theme Gallery (124 generated themes) | ✅ Built |
+| 3 | Audio Preset Vault (120 presets) | ✅ Built |
+| 4 | Screen-off audio-only + visibility freeze + Media Session | ✅ Built |
+| 5 | Animation & Effects Vault | 🟡 Partial (Framer Motion + CSS) |
+| 6 | 3D visualizer scenes | ✅ Built — 12 scenes |
+| 7 | P2P Jam Room + QR/Link sharing | 🟡 Planned |
+| 8 | Synced lyrics + karaoke | ✅ Lyrics built · karaoke mic 🟡 |
+| 9 | Gesture / turntable / soundpad extras | 🟡 Gestures built, turntable 🟡 |
+| 10 | C1 Focus Engine (Pomodoro) | ✅ Built |
+| 11 | C2 Ambience Mixer | ✅ Built |
+| 12 | C3 Slowed+Reverb / Nightcore | ✅ Built (presets) |
+| 13 | C4 Weather Sync | ✅ Built |
+| 14 | C5 Jam Sync (PeerJS) | 🟡 Planned |
+| 15 | C6 Motion Gestures | ✅ Built |
+| 16 | C7 Decision Wheel | ✅ Built |
+| 17 | C8 Song Journal | ✅ Built |
+| 18 | C9 3D Vinyl Shelf | 🟡 Planned |
+| 19 | C10 Driving Mode | ✅ Built |
+| 20 | C11 Gaana Recovery | ✅ Built |
+| 21 | Guess The Song (fuzzy answers) | ✅ Built |
+| 22 | Playback engine (auto-advance, crossfade, repeat/shuffle, error skip) | ✅ Built |
+| 23 | Sleep Mode (timer + fade + AMOLED) | ✅ Built |
 
 ---
 
-*🔒 Spec frozen. Sab features locked. Ab agla step user ke instructions pe.*
+*Spec frozen 01 Dec 2026 · implementation v0.1.0 landed. Next drop: Jam Sync, Vinyl Shelf, Karaoke mic.*

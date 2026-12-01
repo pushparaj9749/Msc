@@ -1,0 +1,159 @@
+import { useMemo, useState } from 'react';
+import { usePlayer, FEATURES } from '../store';
+import { Icon } from '../components/Icon';
+import { Toggle } from '../components/Bits';
+import { engine } from '../lib/audio';
+
+const CATS = ['Audio', 'Visual', 'Tools', 'Play'] as const;
+
+export function Settings() {
+  const { features, toggleFeature, setView, theme, preset, volume, setVolume } = usePlayer();
+  const [cat, setCat] = useState<(typeof CATS)[number] | 'All'>('All');
+  const [mode, setMode] = useState(engine.mode);
+
+  const list = useMemo(() => (cat === 'All' ? FEATURES : FEATURES.filter((f) => f.cat === cat)), [cat]);
+  const onCount = FEATURES.filter((f) => features[f.id]).length;
+
+  return (
+    <div className="space-y-5 pb-6">
+      <div>
+        <h1 className="title-xl text-2xl">Settings</h1>
+        <p className="mt-1 text-[12.5px] text-muted">
+          Sab kuch default off hai. Jo chahiye, wahi on karo — UI sirf utna hi dikhega.
+        </p>
+      </div>
+
+      {/* Feature Lab */}
+      <div className="card overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 px-4 py-3">
+          <div className="flex items-center gap-2">
+            <Icon name="sliders" size={17} className="text-accent" />
+            <span className="text-[14px] font-semibold">Feature Lab</span>
+            <span className="chip !py-0.5 !text-[9px]">{onCount}/{FEATURES.length} on</span>
+          </div>
+          <div className="no-scrollbar flex gap-1 overflow-x-auto">
+            {(['All', ...CATS] as const).map((c) => (
+              <button
+                key={c}
+                onClick={() => setCat(c)}
+                className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] ${
+                  cat === c ? 'bg-accent/15 text-accent' : 'text-muted hover:text-ink'
+                }`}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="divide-y divide-line/60">
+          {list.map((f) => (
+            <div key={f.id} className="flex items-center gap-3 px-4 py-3">
+              <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/5 text-accent">
+                <Icon name={f.icon} size={17} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 text-[13px] font-medium">
+                  {f.name}
+                  {f.hot && <span className="rounded bg-accent/15 px-1.5 py-[1px] text-[9px] text-accent">HOT</span>}
+                </div>
+                <div className="text-[11.5px] leading-relaxed text-muted">{f.desc}</div>
+              </div>
+              <Toggle on={!!features[f.id]} onChange={() => toggleFeature(f.id)} />
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Appearance */}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <button className="card flex items-center gap-3 p-4 text-left transition-colors hover:border-accent/50" onClick={() => setView('themes')}>
+          <div
+            className="h-10 w-10 shrink-0 rounded-xl"
+            style={{ background: `linear-gradient(135deg, ${theme.accent}, ${theme.accent2})` }}
+          />
+          <div className="min-w-0 flex-1">
+            <div className="text-[13px] font-semibold">Theme</div>
+            <div className="truncate text-[11.5px] text-muted">{theme.name} · {theme.family}</div>
+          </div>
+          <Icon name="chevronRight" size={16} className="text-muted" />
+        </button>
+
+        <button className="card flex items-center gap-3 p-4 text-left transition-colors hover:border-accent/50" onClick={() => setView('presets')}>
+          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/5 text-accent">
+            <Icon name="wave" size={19} />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="text-[13px] font-semibold">Audio preset</div>
+            <div className="truncate text-[11.5px] text-muted">{preset.name}</div>
+          </div>
+          <Icon name="chevronRight" size={16} className="text-muted" />
+        </button>
+      </div>
+
+      {/* playback */}
+      <div className="card divide-y divide-line/60">
+        <div className="flex items-center justify-between gap-3 px-4 py-3">
+          <div>
+            <div className="text-[13px] font-medium">Volume</div>
+            <div className="text-[11.5px] text-muted">Headphone-friendly default 80%</div>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.01}
+            value={volume}
+            onChange={(e) => {
+              setVolume(Number(e.target.value));
+              engine.setVolume(Number(e.target.value));
+            }}
+            className="w-36"
+          />
+        </div>
+
+        <div className="flex items-center justify-between gap-3 px-4 py-3">
+          <div>
+            <div className="text-[13px] font-medium">Studio engine</div>
+            <div className="text-[11.5px] text-muted">
+              Web Audio DSP. Agar kisi stream pe aawaz na aaye to Safe mode try karo.
+            </div>
+          </div>
+          <Toggle
+            on={mode === 'studio'}
+            onChange={(v) => {
+              const m = v ? 'studio' : 'safe';
+              setMode(m);
+              engine.setMode(m);
+            }}
+          />
+        </div>
+
+        <div className="flex items-center justify-between gap-3 px-4 py-3">
+          <div>
+            <div className="text-[13px] font-medium">Backup / Restore</div>
+            <div className="text-[11.5px] text-muted">Settings, favourites, notes — JSON export</div>
+          </div>
+          <button className="btn px-3 py-1.5 text-[12px]" onClick={() => setView('library')}>
+            Open
+          </button>
+        </div>
+      </div>
+
+      {/* about */}
+      <div className="card p-4">
+        <div className="flex items-center gap-3">
+          <img src="/icons/icon-192.png" alt="AnkitWave 09D" className="h-12 w-12 rounded-xl" />
+          <div>
+            <div className="text-[14px] font-semibold">AnkitWave 09D</div>
+            <div className="text-[11.5px] text-muted">v0.1.0 · YouTube only · no database · ₹0</div>
+          </div>
+        </div>
+        <p className="mt-3 text-[11.5px] leading-relaxed text-muted">
+          Search + stream free public Piped / Invidious instances se aata hai. Koi account, koi API key,
+          koi server nahi — sab kuch browser ke andar.
+        </p>
+      </div>
+    </div>
+  );
+}

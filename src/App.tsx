@@ -1,0 +1,232 @@
+import { useEffect, useState } from 'react';
+import { usePlayer, startTicker, type View } from './store';
+import { engine } from './lib/audio';
+import { Icon } from './components/Icon';
+import { PlayerBar } from './components/PlayerBar';
+import { Splash } from './components/Splash';
+import { Home } from './views/Home';
+import { NowPlaying } from './views/NowPlaying';
+import { Library } from './views/Library';
+import { Tools } from './views/Tools';
+import { Settings } from './views/Settings';
+import { Themes } from './views/Themes';
+import { Presets } from './views/Presets';
+
+const NAV: Array<{ id: View; label: string; icon: string }> = [
+  { id: 'home', label: 'Discover', icon: 'home' },
+  { id: 'player', label: 'Now Playing', icon: 'disc' },
+  { id: 'library', label: 'Library', icon: 'library' },
+  { id: 'tools', label: 'Toolbox', icon: 'tools' },
+  { id: 'settings', label: 'Settings', icon: 'settings' },
+];
+
+export default function App() {
+  const { view, setView, features, current, playing, next, prev, toggle, sleepEndsAt, setSleep, volume, setVolume, lastSaved, setQueue, playIndex } =
+    usePlayer();
+  const [splash, setSplash] = useState(true);
+  const [recovery, setRecovery] = useState(false);
+
+  // Re-sync persisted theme + preset after zustand rehydrates.
+  useEffect(() => {
+    const s = usePlayer.getState();
+    s.setTheme(s.themeId);
+    s.setPreset(s.presetId);
+    engine.setVolume(s.volume);
+  }, []);
+
+  useEffect(() => {
+    startTicker();
+    const onFirst = () => {
+      void usePlayer.getState().unlock();
+      window.removeEventListener('pointerdown', onFirst);
+    };
+    window.addEventListener('pointerdown', onFirst, { once: true });
+  }, []);
+
+  // Sleep mode: fade the last 90 seconds, then stop.
+  useEffect(() => {
+    if (!sleepEndsAt) return;
+    const base = volume || 0.8;
+    const id = setInterval(() => {
+      const left = (sleepEndsAt - Date.now()) / 1000;
+      if (left <= 0) {
+        engine.pause();
+        usePlayer.setState({ playing: false });
+        setSleep(null);
+        engine.setVolume(base);
+        document.body.classList.remove('sleep-mode');
+      } else if (left < 90) {
+        engine.setVolume(base * (left / 90));
+        document.body.classList.add('sleep-mode');
+      }
+    }, 900);
+    return () => clearInterval(id);
+  }, [sleepEndsAt]);
+
+  // Lock-screen controls
+  useEffect(() => {
+    if (!('mediaSession' in navigator) || !current) return;
+    try {
+      if (typeof MediaMetadata !== 'undefined') {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: current.title,
+          artist: current.artist,
+          album: 'AnkitWave 09D',
+          artwork: [{ src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' }],
+        });
+      }
+      const safe = (action: MediaSessionAction, fn: () => void) => {
+        try {
+          navigator.mediaSession.setActionHandler(action, fn);
+        } catch {
+          /* unsupported action on this browser */
+        }
+      };
+      safe('play', () => void toggle());
+      safe('pause', () => void toggle());
+      safe('nexttrack', () => void next());
+      safe('previoustrack', () => void prev());
+      navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
+    } catch {
+      /* media session unavailable */
+    }
+  }, [current?.id, playing]);
+
+  // Recovery chip
+  useEffect(() => {
+    if (features.recovery && lastSaved && !current) setRecovery(true);
+  }, [features.recovery]);
+
+  if (splash) return <Splash onDone={() => setSplash(false)} />;
+
+  const render = () => {
+    switch (view) {
+      case 'player':
+        return <NowPlaying />;
+      case 'library':
+        return <Library />;
+      case 'tools':
+        return <Tools />;
+      case 'settings':
+        return <Settings />;
+      case 'themes':
+        return <Themes />;
+      case 'presets':
+        return <Presets />;
+      default:
+        return <Home />;
+    }
+  };
+
+  return (
+    <div className="relative z-10 flex h-full overflow-hidden">
+      {/* desktop sidebar */}
+      <aside className="hidden w-[212px] shrink-0 flex-col border-r border-line/70 bg-panel/40 px-3 py-5 backdrop-blur-xl lg:flex">
+        <button className="mb-7 flex items-center gap-2.5 px-1" onClick={() => setView('home')}>
+          <img src="/icons/icon-64.png" alt="" className="h-9 w-9 rounded-lg" />
+          <div>
+            <div className="font-display text-[13px] font-extrabold tracking-[0.14em]">ANKITWAVE</div>
+            <div className="font-mono text-[8.5px] tracking-[0.28em] text-accent">09D SPATIAL</div>
+          </div>
+        </button>
+
+        <nav className="space-y-1">
+          {NAV.map((n) => (
+            <button
+              key={n.id}
+              onClick={() => setView(n.id)}
+              className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] transition-colors ${
+                view === n.id ? 'bg-accent/12 font-medium text-accent' : 'text-muted hover:bg-white/5 hover:text-ink'
+              }`}
+            >
+              <Icon name={n.icon} size={17} />
+              {n.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="mt-auto space-y-2">
+          {features.themes && (
+            <button className="btn w-full justify-start text-[12px]" onClick={() => setView('themes')}>
+              <Icon name="palette" size={15} /> Themes
+            </button>
+          )}
+          {features.presets && (
+            <button className="btn w-full justify-start text-[12px]" onClick={() => setView('presets')}>
+              <Icon name="wave" size={15} /> Presets
+            </button>
+          )}
+          <div className="px-1 pt-2 text-[10px] leading-relaxed text-muted/70">
+            YouTube only · no DB
+            <br />
+            ₹0 · v0.1.0
+          </div>
+        </div>
+      </aside>
+
+      {/* main */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* mobile header */}
+        <header className="flex items-center justify-between border-b border-line/60 px-4 py-3 lg:hidden">
+          <div className="flex items-center gap-2">
+            <img src="/icons/icon-64.png" alt="" className="h-8 w-8 rounded-lg" />
+            <span className="font-display text-[12px] font-extrabold tracking-[0.16em]">ANKITWAVE</span>
+          </div>
+          <button className="btn-ghost" onClick={() => setView('settings')}>
+            <Icon name="settings" size={19} />
+          </button>
+        </header>
+
+        {recovery && (
+          <div className="flex items-center gap-3 border-b border-line/60 bg-accent/8 px-4 py-2 text-[12px]">
+            <Icon name="history" size={15} className="text-accent" />
+            <span className="flex-1 truncate text-muted">
+              Pichhli baar yahan chhoda tha — “{lastSaved?.trackId.slice(0, 12)}…” resume karein?
+            </span>
+            <button
+              className="btn px-2.5 py-1 text-[11px]"
+              onClick={async () => {
+                if (lastSaved) {
+                  const t = await import('./lib/api').then((m) => m.resolveMeta(lastSaved.trackId));
+                  setQueue([t], 0);
+                  setTimeout(() => {
+                    engine.seek(lastSaved.pos);
+                    setView('player');
+                  }, 1200);
+                }
+                setRecovery(false);
+              }}
+            >
+              Resume
+            </button>
+            <button className="btn-ghost" onClick={() => setRecovery(false)}>
+              <Icon name="close" size={14} />
+            </button>
+          </div>
+        )}
+
+        <main className="no-scrollbar flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-6">
+          <div className="mx-auto w-full max-w-[1180px]">{render()}</div>
+        </main>
+
+        <PlayerBar />
+
+        {/* mobile nav */}
+        <nav className="flex items-center justify-around border-t border-line/60 bg-panel/80 px-1 py-1.5 backdrop-blur-xl lg:hidden">
+          {NAV.map((n) => (
+            <button
+              key={n.id}
+              onClick={() => setView(n.id)}
+              className={`flex flex-1 flex-col items-center gap-0.5 rounded-lg py-1.5 text-[9.5px] ${
+                view === n.id ? 'text-accent' : 'text-muted'
+              }`}
+            >
+              <Icon name={n.icon} size={18} />
+              {n.label.split(' ')[0]}
+            </button>
+          ))}
+        </nav>
+      </div>
+    </div>
+  );
+}
