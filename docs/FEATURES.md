@@ -99,6 +99,30 @@ Extra buttons:
 
 ---
 
+## 2.5 Playback Engine — Auto-Advance & Flow ✅
+
+Song khatam hone pe **khud agla gaana** — bina kisi gap, bina user ke touch ke.
+
+| Rule | Behaviour |
+|---|---|
+| **Song end detect** | YouTube `onStateChange === ENDED` + safety timer (`currentTime >= duration - 0.6s`) — dono se pata chalega |
+| **Auto-next** | Queue se agla track turant load (next track **pehle se preloaded**) |
+| **Crossfade** | Next track 5–8 sec pehle fade-in (dual-deck; optional in Settings) |
+| **Repeat modes** | Off → Repeat One → Repeat All (3-state button, state localStorage me) |
+| **Shuffle** | Fisher–Yates queue shuffle + "no repeat for last N songs" memory |
+| **Queue end** | Repeat All off hai to **auto-continue** similar songs (auto-radio) ya stop — user setting |
+| **Error skip** | Video unavailable / region-locked / embed-disabled / age-restricted → **turant skip** + toast ("Skipped 1 unavailable track") |
+| **Autoplay block** | Browser autoplay policy ke liye pehla click unlock; phir pura session auto chalta rahega |
+| **Sleep timer** | Timer khatam → fade-out → pause (agli track nahi bajegi) |
+| **A–B loop active** | Loop band hone tak auto-next paused |
+| **Single song mode** | "Repeat One" on → wahi track restart (0 gaana gap) |
+| **Media Session** | Lock-screen next/prev aur earbud double-tap se bhi queue chalti hai |
+
+**Zero-gap trick:** next track ka player instance **background me pehle se ready** rakha jayega (hidden `<audio>`/iframe),
+isliye gaana khatam hote hi 200–400 ms me agla shuru ho jayega.
+
+---
+
 ## 3. Visuals
 
 ### 3.1 3D Reactive Visualizer (Three.js / WebGL)
