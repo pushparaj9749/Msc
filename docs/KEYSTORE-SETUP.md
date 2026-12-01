@@ -4,6 +4,16 @@
 > User ne Termux se keystore generate kiya aur GitHub Secrets add kar diye.
 > **Ab har APK build same key se sign hoga → update bina uninstall.**
 > Bacha hua kaam: (1) backup confirm, (2) APK workflow file (app code banne ke baad).
+>
+> **Verified fingerprint (public info — safe to store):**
+> - Alias: `ankitwave`
+> - Type: 2048-bit RSA, SHA384withRSA, X.509 v3
+> - Valid: 01 Dec 2026 → 18 Apr 2054 (10000 days)
+> - Certificate SHA-256: `DC:63:1F:2D:CE:6C:2E:1A:A2:63:46:69:61:DC:6F:2E:98:0A:D0:CE:A8:27:38:9D:89:E2:C7:22:9A:EA:C7:5E`
+> - Certificate SHA-1: `F6:90:2D:16:83:CE:01:84:7E:AA:E8:82:9C:5A:C2:12:0F:11:7E:30`
+>
+> Isse future me verify kar sakte hain ki APK sahi key se sign hua hai:
+> `apksigner verify --print-certs app-release.apk` → same SHA-256 dikhna chahiye.
 
 Yeh ek hi baar karna hai. **10–15 minute.**
 
