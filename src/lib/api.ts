@@ -211,7 +211,32 @@ export async function resolveAudio(id: string): Promise<string> {
     return audio.url as string;
   };
 
-  const tasks = [...PIPED.map(fromPiped), ...INVIDIOUS.map(fromInvidious)].map((f) => f());
+  /**
+   * Invidious' `local=true` endpoint proxies the audio through the instance,
+   * which means CORS headers are present → Web Audio can process it.
+   * We validate with a 1-byte range request so a dead mirror can't win the race.
+   */
+  const fromProxy = (base: string) => async (): Promise<string> => {
+    const url = `${base}/latest_version?id=${id}&itag=140&local=true`;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 6000);
+    try {
+      const res = await fetch(url, {
+        signal: ctrl.signal,
+        headers: { Range: 'bytes=0-1' },
+      });
+      if (!res.ok) throw new Error('proxy rejected');
+      return url;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  const tasks = [
+    ...PIPED.map(fromPiped),
+    ...INVIDIOUS.map(fromInvidious),
+    ...INVIDIOUS.map(fromProxy),
+  ].map((f) => f());
   try {
     const url = await firstSuccess(tasks);
     streamCache.set(id, { url, exp: Date.now() + 45 * 60 * 1000 });

@@ -64,10 +64,11 @@ export class YouTubeBackend {
     this.wrapper = host;
 
     await new Promise<void>((resolve) => {
+      // if the API never fires onReady we still want to continue
+      const bail = window.setTimeout(resolve, 8000);
       this.player = new window.YT.Player(inner, {
         height: '180',
         width: '320',
-        videoId: '',
         playerVars: {
           autoplay: 1,
           controls: 0,
@@ -80,6 +81,7 @@ export class YouTubeBackend {
         events: {
           onReady: () => {
             this.ready = true;
+            window.clearTimeout(bail);
             resolve();
           },
           onStateChange: (e: any) => {
