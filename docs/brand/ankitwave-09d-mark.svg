@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 270" width="240" height="270" role="img" aria-label="AnkitWave 09D mark">
+  <title>AnkitWave 09D — orbital 9 mark</title>
+  <defs>
+    <linearGradient id="chrome" x1="0" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.28" stop-color="#e7eef3"/>
+      <stop offset="0.5" stop-color="#9aa7b2"/>
+      <stop offset="0.68" stop-color="#d5dee5"/>
+      <stop offset="1" stop-color="#5f6b76"/>
+    </linearGradient>
+    <linearGradient id="chromeBack1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8b97a1"/>
+      <stop offset="1" stop-color="#3d464e"/>
+    </linearGradient>
+    <linearGradient id="chromeBack2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5c666f"/>
+      <stop offset="1" stop-color="#242b31"/>
+    </linearGradient>
+    <linearGradient id="neonGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7df9ff"/>
+      <stop offset="0.55" stop-color="#00e5ff"/>
+      <stop offset="1" stop-color="#00a3c4"/>
+    </linearGradient>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="7" result="b"/>
+      <feColorMatrix in="b" type="matrix" values="0 0 0 0 0  0 1 0 0 0.9  0 0 0 0 1  0 0 0 0.9 0" result="c"/>
+      <feMerge>
+        <feMergeNode in="c"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- deepest ribbon layer -->
+    <g transform="translate(26,22)" stroke="url(#chromeBack2)" stroke-width="26" opacity="0.75">
+      <circle cx="120" cy="110" r="40"/>
+      <path d="M158 118c18 30 22 64 14 86c-8 20-30 28-56 24"/>
+    </g>
+    <!-- middle ribbon layer -->
+    <g transform="translate(13,11)" stroke="url(#chromeBack1)" stroke-width="27" opacity="0.95">
+      <circle cx="120" cy="110" r="40"/>
+      <path d="M158 118c18 30 22 64 14 86c-8 20-30 28-56 24"/>
+    </g>
+    <!-- neon edge glow -->
+    <g transform="translate(4,-1)" stroke="url(#neonGrad)" stroke-width="8" opacity="0.85" filter="url(#glow)">
+      <path d="M158 118c18 30 22 64 14 86c-8 20-30 28-56 24"/>
+      <circle cx="120" cy="110" r="40"/>
+    </g>
+    <!-- front chrome body -->
+    <g stroke="url(#chrome)" stroke-width="27">
+      <circle cx="120" cy="110" r="40"/>
+      <path d="M158 118c18 30 22 64 14 86c-8 20-30 28-56 24"/>
+    </g>
+    <!-- chrome highlight sweep -->
+    <g stroke="#ffffff" stroke-width="3" opacity="0.55">
+      <path d="M120 70a40 40 0 0 1 38 26"/>
+      <path d="M163 122c10 22 14 46 11 66"/>
+    </g>
+  </g>
+</svg>

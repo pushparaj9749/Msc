@@ -1,0 +1,236 @@
+# AnkitWave 09D — Feature Spec (Living Document)
+
+> **Project:** AnkitWave 09D — AI-free, Database-free, Zero-Cost Spatial Music Studio
+> **Type:** MSc Project (Web App / PWA)
+> **Status:** 🟡 Ideation & Feature Collection (coding not started)
+> **Rule:** Sab kuch ₹0 cost — koi paid API, koi database, koi login nahi.
+
+---
+
+## 0. Core Constraints (Non-Negotiable)
+
+| Constraint | Decision |
+|---|---|
+| Music Source | **YouTube only** (search + URL/playlist import) |
+| Database | **None** — `localStorage` / `IndexedDB` only |
+| Paid APIs | **None** — no OpenAI, no paid search API |
+| Cost | **₹0** |
+| Deep Links | Should deploy free on **Vercel** |
+| Performance | Phone **garam nahi hona chahiye**, battery bachani hai |
+| First Launch | **Clean minimal player** by default |
+
+---
+
+## 0.5 Asset & Design Policy — "Premium Polish, No Boring" ✅ LOCKED
+
+**Guiding rule:** *App premium dikhna chahiye — 100% haath se bana kar amateur/boring nahi banana.*
+
+| Element | Decision |
+|---|---|
+| **Logo / Wordmark** | Pipeline: **AI concept image → hand-coded `<svg>` (clean vector paths) → animated opening sequence** (wave "breathe" + audio-reactive bars). Scalable + smoothly animatable. |
+| **Buttons / Icons** | **Professional icon library** (Lucide/etc.) for 90% of common icons + **custom brand SVGs** for signature features (09D pad, visualizer, turntable, orbits, presets) |
+| **Fonts** | **Quality first** — premium free fonts self-hosted (Inter / Space Grotesk / Sora class). Offline-safe. |
+| **Illustrations / empty states** | Curated free premium illustrations where it adds richness; custom SVG for signature art. My call for best look. |
+| **Song poster / Album art** | ❌ **NO YouTube thumbnails, NO album art.** Instead → **our own live 3D/SVG visual art** (paper-ready: theme + beat reactive). Thumbnail sirf chhota text reference, visual nahi. |
+| **Turntable, tonearm, vinyl, needle** | Custom SVG + CSS 3D transforms |
+| **Sliders / knobs / toggles** | Custom SVG + CSS (signature control feel) |
+| **Backgrounds, auras, grain, mesh** | CSS gradients + SVG filters (`feTurbulence`) — theme-reactive |
+| **3D visualizer** | Three.js **procedural geometry + shaders** (no GLTF/model files) |
+| **Cursor, scrollbar, loaders** | Custom |
+| **Favicon / PWA icons** | Rendered from our own SVG logo |
+
+**Rationale:** Signature cheezein khud banayenge (unique, themeable, animatable) — generic UI
+professional libraries se (consistent, polished).
+
+---
+
+## 1. First-Launch UX — "Clean by Default" ✅ LOCKED IDEA
+
+Pehli baar app kholne pe sirf ek **sleek, fast, normal music player** dikhega:
+Search • Trending/Playlists • Album art • Play/Pause/Next • Progress • Volume.
+
+Baaki saare pro features **Settings → Feature Lab** ke andar **ON/OFF toggles** se unlock honge
+(state `localStorage` mein persist hogi).
+
+Extra buttons:
+- ⚡ **Unlock All Pro Modules** (1-click, viva demo ke liye)
+- 🔄 **Reset to Clean Minimal**
+- 🐢 **Lite Effects** (low-end phone mode)
+
+---
+
+## 2. Audio Engine & Preset Vault
+
+### 2.1 Signature Presets
+| # | Preset | Detail |
+|---|---|---|
+| 1 | **09D Slow Head-Orbit** ⭐ | HRTF 3D — sound sar ke charo taraf dhire-dhire 360° ghoomega (left → behind → right → front). Vocals orbit karenge, **sub-bass center-locked** rahega. Orbit Speed slider (Ultra Slow Zen → Smooth → Fast Spin) + lush studio reverb. |
+| 2 | **8D Classic / 12D Galaxy Spin / 16D Hyper-Helix** | Alag-alag orbit paths & speeds |
+| 3 | **Slowed + Lush Reverb** | Aesthetic / Instagram vibe |
+| 4 | **Nightcore / Gym Hype** | Speed + treble boost |
+| 5 | **Extreme Bass Boost (Subwoofer)** | Punchy, limiter-protected |
+| 6 | **Concert Hall / Stadium / Cathedral** | Venue acoustics |
+
+### 2.2 120+ Preset Mega-Vault (categories)
+- **🌀 Spatial & Multi-Dimension (15+):** 09D Slow Orbit, 8D Classic, 12D Galaxy Spin, 16D Hyper-Helix, Pendulum L-R, Front-Stage Vocal, Binaural Halo, Cinema IMAX 360…
+- **🔊 Bass & Woofer Monsters (20+):** Thar Rooftop Woofer, Punched Chest Bass, Sony Extra Bass, Clean Sub-808, Punjabi Dhol Thump, Phonk Gym Beast, Car Window Rattle, Hip-Hop Boom…
+- **🌙 Aesthetic / Lo-Fi / Reverb (20+):** 2AM Slowed + Reverb, Empty Mall at Midnight, Party in Next Room, Bathroom Door Muffled, Rainy Bedroom, Dreamcore, Underwater Melancholy, VHS Nostalgia…
+- **🇮🇳 Desi & Genre Masters (20+):** Bollywood Romantic Strings, Arijit Soul Vocal, Sufi Dargah Echo, Coke Studio Live, Desi Hip-Hop Hard, South Mass Bass, Tabla & Sitar Crisp, Bhajan Mandir…
+- **🏟️ Live Venues (15+):** Wembley, Berlin Underground Club, Jazz Cafe, Opera Cathedral, Open-Air, Studio Booth…
+- **🎧 Device Tuners (15+):** Budget Earphone Enhancer, AirPods Spatial Boost, Gaming Headset Fix, Laptop Speaker Max, Bluetooth Speaker Punch, 80s Walkman, FM Radio 98.3…
+- **⚡ Speed / Energy / Mind (15+):** Nightcore Hype, Daycore Chill, 1.1x Workout, Deep Study Focus, Late Night Whisper, ASMR Crisp…
+- **🎲 Extras:** Surprise Me randomizer, search, ❤️ pin favourite, **Custom Preset Maker**
+
+### 2.3 DSP Chain (Web Audio API)
+`Source → EQ (10-band) → Preamp → Bass Boost → Stereo Widener → HRTF Panner (09D orbit) → Reverb IR → Limiter → Output`
+
+### 2.4 Extra Audio Modules
+- **Custom 10-Band Pro EQ + Preamp** with save
+- **Speed / Pitch (Vibe Mod):** 0.85x slowed → 1.25x nightcore, per-song remembered
+- **A–B Chorus Looper** (mark A / B, infinite loop)
+- **Drop Detector:** 4s before drop = high-pass filter + visualizer zoom → drop pe full sub-bass + shockwave
+- **Binaural Brainwave ("09D Mind Modes"):** Deep Study (14Hz Beta/Alpha), Stress Relief (10Hz Alpha), Deep Sleep (4Hz Theta/Delta)
+- **Ambient Vibe Mixer:** Rain, Thunder, Fireplace, Vinyl Crackle, Cafe, Night Wind, Night Cricket — layered behind any song + custom presets save
+- **DJ Soundpad (hotkeys 1–8):** Airhorn, Sub-Bass Drop, Vinyl Scratch, Crowd Cheer, Riser, Laser, Clap, Siren
+
+> ⚠️ Technical note (viva-ready): YouTube iframe cannot be routed through WebAudio due to cross-origin
+> restrictions → we build a **Hybrid YT Audio Stream + WebAudio DSP** pipeline so 8D/EQ/Bass/
+> Visualizer all work on real frequencies.
+
+---
+
+## 3. Visuals
+
+### 3.1 3D Reactive Visualizer (Three.js / WebGL)
+1. 🔮 Cyber Energy Orb (bass morph)
+2. 🚀 Neon Beat Tunnel (galaxy warp)
+3. 💿 3D Floating Vinyl + neon frequency ring
+4. 🌆 Synthwave 3D audio mountains
+5. 🌌 Custom 3D Photo Gallery (user uploads 3–5 photos → floating hologram — **browser only, no upload to server**)
+6. **3D Sound Pad** — mouse drag to place the singer anywhere around your head
+- Fullscreen **Party Mode**
+- **Cinema Video ⇄ Vinyl Audio-Only toggle**
+- **Beat-synced screen strobe / Ambilight**
+- Dynamic background extracted from song thumbnail (auto theme chameleon)
+
+### 3.2 Themes — 100+ Aesthetic Gallery
+- 🌃 Cyberpunk & Neon (20+): Cyberpunk 2077 Yellow, Tokyo Midnight, Neon Matrix, Blade Runner Magenta, Synthwave Outrun, Tron Grid…
+- 🌙 Desi & Lo-Fi (20+): Banaras Ghat Sunset, Mumbai Monsoon, Chai & Lo-Fi, Jaipur Royal Pink, Sufi Emerald, Himalayan Starlight…
+- 💎 Glassmorphism & Luxury Dark (20+): Apple Vision Frosted, Obsidian Gold, AMOLED Pitch Black, Nothing OS Dot-Matrix, Phantom Purple, Carbon Red…
+- 🌸 Anime & Gaming (20+): Sakura Blossom, Gojo Infinity Blue, Akatsuki Crimson, GTA Vice City, Valorant Radiant, Elden Gold…
+- 🌊 Nature / Space / Retro (20+): Andromeda, Northern Aurora, Ocean Bioluminescence, 90s Winamp, Vinyl Wood, Lava Lamp…
+- **+ Custom Theme Builder** (user makes the 101st theme)
+- Theme change → **UI + 3D visualizer + glow + aura sab sync**
+
+---
+
+## 4. Animation & Effects Vault
+
+### 4.1 UI & Screen Transitions (30+)
+Liquid glass morph • Cyber-glitch page switch • Vertical curtain slide • Zoom-blur focus open •
+Elastic spring bounce cards • 3D page flip • Shared-element poster fly-to-player • Ripple click waves •
+Magnetic hover buttons • Neo-brutalist hard-shadow pop • Parallax scroll layers • Staggered list reveal •
+Number odometer roll (03:42) • Typing / decrypt text • Cursor glow trail • Shimmer skeletons…
+
+### 4.2 Player & Beat-Reactive (25+)
+Bass-pulse glow ring on album art • Vinyl spin + tonearm sweep • Waveform bloom •
+Neon comet-tail progress bar • Liquid volume fill • Heart burst on like •
+3D album art flip on track change • Rotating conic-gradient aura • Beat-synced ring ripples •
+Drop shockwave • Particle burst on skip • Word-by-word karaoke lyric glow •
+Character float-in lyrics • Jelly spectrum bars…
+
+### 4.3 3D Scene Transitions (20+)
+Orb morph → Tunnel warp → Synthwave mountains → Particle galaxy (smooth GPU morph) •
+Camera dolly shake on drops • Bloom + chromatic aberration + film grain • Fog depth breathing •
+Fullscreen strobe sync • Reactive floor grid…
+
+### 4.4 Micro-interactions (25+)
+Springy toggles • Press squash + haptic • Confetti on playlist save • Toast slide-in with progress •
+Pull-to-refresh vinyl • Long-press radial menu • Magnetic snap slider • Shimmer theme cards •
+2s theme cross-fade colour morph • Glass refraction on hover • AMOLED fade-to-black • Focus vignette…
+
+### 4.5 Signature WOW Moments
+- **Splash:** AnkitWave 09D wave logo "breathes" + audio-reactive bars
+- **First Song Launch:** light rays + `09D ENGINE READY` HUD
+- **Jam Room Join:** P2P tunnel connect animation
+- **Settings → Unlock All:** matrix rain + module cards flip ON one-by-one
+- **Track Change:** poster 3D flip + background aura colour transition
+
+### 4.6 Performance Guards (must-have)
+- `prefers-reduced-motion` respect
+- **Lite Effects** toggle for low-end phones
+- Animate only `transform` / `opacity` (GPU), zero layout thrash
+- Off-screen & background → all animations freeze
+
+---
+
+## 5. Social / Zero-DB Sharing
+
+- **P2P "Listen Together" Jam Room (WebRTC / PeerJS):** 6-digit room code, no DB → play/pause/seek/queue
+  exact millisecond sync + live chat + flying reactions
+- **Magic Link & QR Share:** compress playlist → URL / QR code → friend scans, playlist loads (no login)
+- **JSON Export / Import** backup
+- **📱 Phone as Remote:** laptop speaker pe 09D full screen, phone QR scan → becomes remote (P2P)
+
+---
+
+## 6. Smart & Fun Features
+
+- **Synced Karaoke Lyrics** — free `lrclib.net` (no API key), line-by-line glow, click a line to jump
+- **Karaoke / Sing-Along Studio** — vocal duck toggle, mic echo+reverb, record & download cover
+- **Sleep Timer with gentle fade-out** (100% → 0% over last 60s) + **Pomodoro Focus mode**
+- **Trip Modes:** 🚘 Car Subwoofer, 🔊 Haptic Pocket Bass (Vibration API on kicks), 🏃 Cadence Workout
+  Auto-Sync, ⌨️ Mechanical Keyboard ASMR "Coder Flow", 🎸 Guess-The-Song Party Quiz
+- **Ear-Test Calibration** — 30s hearing test → custom ear/earphone profile
+- **AnkitWave Wrapped** — offline personal dashboard: top songs, minutes, aura colour, favourite hour, streaks
+- **PiP Mini Player + Lyrics** floating above other apps (Document Picture-in-Picture)
+- **Time Capsule Notes** — attach a memory to a song timestamp, unlocks later (date-locked)
+
+---
+
+## 7. Mobile & Battery
+
+- **Screen-Off / Background Audio-Only:** `Page Visibility API` → 3D engine, animations, lyrics, timers
+  **freeze within 0.1s** → only audio + preset runs (**no heating, max battery**)
+- **Media Session API:** lock-screen + notification controls, Bluetooth earbud taps
+- **PWA Installable** + **Pocket AMOLED Blackout** (1-tap, near-zero screen light)
+- ⚠️ Standard YouTube iframe pauses on screen lock → use **Direct Audio Stream Engine** (`<audio>` +
+  MediaSession background pipeline)
+
+---
+
+## 8. Tech Stack (proposed)
+
+| Layer | Choice |
+|---|---|
+| Framework | React + Vite + TypeScript |
+| Styling | Tailwind CSS + CSS variables (theme engine) |
+| Animation | Framer Motion + CSS keyframes |
+| 3D | Three.js + WebGL shaders |
+| Audio | Web Audio API, HRTF Panner, Convolver (IR), BiquadFilter EQ, AnalyserNode |
+| Search | Public Piped / Invidious instances (free, no key) |
+| Realtime | WebRTC / PeerJS (no server DB) |
+| Storage | localStorage + IndexedDB |
+| Deploy | Vercel (free) |
+
+---
+
+## 9. Feature Tracker
+
+| # | Feature | Status |
+|---|---|---|
+| 0 | Clean minimal first launch + Settings Feature Lab | ✅ Idea locked |
+| 0.5 | **100% Hand-coded SVG design system** (no downloaded assets, no icon packs) | ✅ Rule locked |
+| 1 | Signature 09D Slow Head-Orbit preset | ✅ Idea locked |
+| 2 | 100+ Themes Gallery (UI + 3D sync) | ✅ Idea locked |
+| 3 | 120+ Audio Preset Mega-Vault | ✅ Idea locked |
+| 4 | Screen-off audio-only + Zero-Heat GPU freeze + lock-screen controls | ✅ Idea locked |
+| 5 | Animation & Effects Vault | ✅ Idea locked |
+| 6 | 3D visualizer scenes (4+) | 🟡 Planned |
+| 7 | P2P Jam Room + QR/Link sharing | 🟡 Planned |
+| 8 | Synced lyrics + karaoke | 🟡 Planned |
+| 9 | Gesture / turntable / soundpad extras | 🟡 Planned |
+
+---
+
+*Sab features abhi ideation stage mein hain — koi bhi decide ho ya na ho, yeh doc update hota rahega.*
