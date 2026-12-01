@@ -104,18 +104,27 @@ export function IntensitySlider({ compact = false }: { compact?: boolean }) {
 
 /* ── hero: what is playing right now ──────────────────────── */
 export function PresetHero({ compact = false }: { compact?: boolean }) {
-  const { preset, presetIntensity, tuned, resetTune, backend, abCompare, tryDsp, loading } = usePlayer();
+  const { preset, presetIntensity, tuned, resetTune, backend, abCompare, tryDsp, loading, volume, setVolume } = usePlayer();
   const [test, setTest] = useState<OrbitTestResult | null>(null);
   const [testing, setTesting] = useState(false);
 
   const startTest = async () => {
     setTesting(true);
     setTest(null);
+    const prev = volume;
+    setVolume(Math.min(prev, 0.12)); // duck the song so the sweep is clear
     try {
       setTest(await runOrbitTest());
     } catch {
-      setTest({ stereo: false, left: 0, right: 0, verdict: 'Test fail hua — dobara try karo.' });
+      setTest({
+        stereo: false,
+        left: 0,
+        right: 0,
+        leak: 0,
+        verdict: 'Test fail hua — dobara try karo.',
+      });
     } finally {
+      setVolume(prev);
       setTesting(false);
     }
   };

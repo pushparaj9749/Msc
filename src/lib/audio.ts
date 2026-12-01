@@ -51,7 +51,11 @@ export class AudioEngine {
   private orbitWet!: GainNode;
   private orbitDry!: GainNode;
   private orbitBus!: GainNode;
-  private autoPan!: StereoPannerNode;
+  /* manual L/R balance — no StereoPannerNode, because some WebViews ignore it */
+  private panSplit!: ChannelSplitterNode;
+  private panL!: GainNode;
+  private panR!: GainNode;
+  private panMerge!: ChannelMergerNode;
 
   /* reverb */
   private rxIn!: GainNode;
@@ -172,8 +176,16 @@ export class AudioEngine {
     this.orbitDry = ctx.createGain();
     this.orbitDry.gain.value = 1;
     this.orbitBus = ctx.createGain();
-    this.autoPan = ctx.createStereoPanner();
-    this.autoPan.pan.value = 0;
+    this.panSplit = ctx.createChannelSplitter(2);
+    this.panL = ctx.createGain();
+    this.panR = ctx.createGain();
+    this.panMerge = ctx.createChannelMerger(2);
+    this.panL.gain.value = 1;
+    this.panR.gain.value = 1;
+    this.panSplit.connect(this.panL, 0);
+    this.panSplit.connect(this.panR, 1);
+    this.panL.connect(this.panMerge, 0, 0);
+    this.panR.connect(this.panMerge, 0, 1);
 
     /* reverb */
     this.preDelay = ctx.createDelay(0.2);
@@ -225,11 +237,12 @@ export class AudioEngine {
     this.panner.connect(this.orbitWet);
     this.orbitDry.connect(this.orbitBus);
     this.orbitWet.connect(this.orbitBus);
-    this.orbitBus.connect(this.autoPan);
+    this.orbitBus.connect(this.panSplit);
+    const panOut = this.panMerge;
     this.rxIn = ctx.createGain();
     this.rxIn.gain.value = 0.9;
-    this.autoPan.connect(this.rxDry);
-    this.autoPan.connect(this.rxIn);
+    panOut.connect(this.rxDry);
+    panOut.connect(this.rxIn);
 
     this.rxIn.connect(this.preDelay);
     this.preDelay.connect(this.convolver);
@@ -418,13 +431,9 @@ export class AudioEngine {
       const r = 0.9 + this.orbitTarget * 0.9;
       this.movePanner(swing * r, Math.sin(this.orbitPhase * 0.5) * 0.35, Math.cos(this.orbitPhase) * r, 0.05);
 
-      // stage 2 — hard L/R auto-pan: this is the part you feel even on a
-      // cheap pair of earbuds, and it survives engines without 3D audio
-      try {
-        this.autoPan.pan.setTargetAtTime(swing * 0.92 * this.orbitTarget, this.ctx.currentTime, 0.05);
-      } catch {
-        /* no StereoPannerNode */
-      }
+      // stage 2 — hard L/R balance on plain gain nodes: this is the part you
+      // feel even on cheap earbuds, and it cannot be "unsupported"
+      this.setBalance(swing * 0.95 * this.orbitTarget, 0.05);
       this.orbitRaf = requestAnimationFrame(tick);
     };
     this.orbitRaf = requestAnimationFrame(tick);
@@ -435,10 +444,26 @@ export class AudioEngine {
     this.orbitRaf = 0;
     if (!this.ctx) return;
     this.movePanner(0, 0, 0, 0.2);
+    this.setBalance(0, 0.12);
+  }
+
+  /**
+   * `p` −1 = sirf baayan, +1 = sirf daayan. The quiet side is never fully
+   * muted (0.1 floor) so the sound keeps its body instead of hard-cutting.
+   */
+  private setBalance(p: number, smooth: number) {
+    if (!this.ctx || !this.panL) return;
+    const v = clamp(p, -1, 1);
+    const floor = 0.1;
+    const gl = floor + (1 - floor) * (1 - Math.max(0, v));
+    const gr = floor + (1 - floor) * (1 + Math.min(0, v));
+    const now = this.ctx.currentTime;
     try {
-      this.autoPan.pan.setTargetAtTime(0, this.ctx.currentTime, 0.12);
+      this.panL.gain.setTargetAtTime(gl, now, smooth);
+      this.panR.gain.setTargetAtTime(gr, now, smooth);
     } catch {
-      /* no StereoPannerNode */
+      this.panL.gain.value = gl;
+      this.panR.gain.value = gr;
     }
   }
 
