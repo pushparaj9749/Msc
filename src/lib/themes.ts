@@ -11,12 +11,21 @@ export type Theme = {
   family: string;
 };
 
+/**
+ * HSL → #rrggbb.
+ * `s` and `l` come in as percentages (0–100); the formula below works in 0–1,
+ * which is why they get divided first — mixing the two scales produces
+ * out-of-range channels and invalid hex strings.
+ */
 const hsl = (h: number, s: number, l: number) => {
-  const a = (s * Math.min(l, 1 - l)) / 100;
+  const H = ((h % 360) + 360) % 360;
+  const S = Math.max(0, Math.min(100, s)) / 100;
+  const L = Math.max(0, Math.min(100, l)) / 100;
+  const a = S * Math.min(L, 1 - L);
   const f = (n: number) => {
-    const k = (n + h / 30) % 12;
-    const c = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
-    return Math.round(255 * c)
+    const k = (n + H / 30) % 12;
+    const c = L - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    return Math.round(Math.max(0, Math.min(1, c)) * 255)
       .toString(16)
       .padStart(2, '0');
   };
@@ -80,18 +89,29 @@ function makeTheme(
     family,
     accent,
     accent2,
-    surface: hsl(hue, 12, base),
-    panel: hsl(hue, 14, darkMode ? 11 : 90),
-    line: hsl(hue, 12, darkMode ? 22 : 82),
-    ink: hsl(hue, 14, darkMode ? 96 : 10),
-    muted: hsl(hue, 10, darkMode ? 64 : 42),
+    surface: hsl(hue, 9, base),
+    panel: hsl(hue, 12, darkMode ? 10 : 90),
+    line: hsl(hue, 10, darkMode ? 20 : 82),
+    ink: hsl(hue, 12, darkMode ? 96 : 10),
+    muted: hsl(hue, 9, darkMode ? 64 : 42),
   };
 }
 
 export const THEMES: Theme[] = (() => {
   const out: Theme[] = [];
   HERO.forEach(([name, h, s, l, family], i) => {
-    out.push(makeTheme(`hero-${i}`, name, h, s, l, family));
+    const t = makeTheme(`hero-${i}`, name, h, s, l, family);
+    if (i === 0) {
+      // signature theme = exact brand palette
+      t.accent = '#00e5ff';
+      t.accent2 = '#00a3c4';
+      t.surface = '#0a0b0e';
+      t.panel = '#111318';
+      t.line = '#232833';
+      t.ink = '#eef4f8';
+      t.muted = '#8b95a3';
+    }
+    out.push(t);
   });
 
   let n = 0;
@@ -136,6 +156,14 @@ export function applyTheme(t: Theme) {
   r.setProperty('--line', t.line);
   r.setProperty('--ink', t.ink);
   r.setProperty('--muted', t.muted);
+
+  r.setProperty('--accent-rgb', rgb(t.accent));
+  r.setProperty('--accent-2-rgb', rgb(t.accent2));
+  r.setProperty('--ink-rgb', rgb(t.ink));
+  r.setProperty('--surface-rgb', rgb(t.surface));
+  r.setProperty('--panel-rgb', rgb(t.panel));
+  r.setProperty('--line-rgb', rgb(t.line));
+  r.setProperty('--muted-rgb', rgb(t.muted));
 
   r.setProperty('--accent-soft', rgba(t.accent, 0.16));
   r.setProperty('--accent-weak', rgba(t.accent, 0.08));

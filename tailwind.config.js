@@ -9,13 +9,14 @@ export default {
         mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
       },
       colors: {
-        accent: 'var(--accent)',
-        accent2: 'var(--accent-2)',
-        ink: 'var(--ink)',
-        surface: 'var(--surface)',
-        panel: 'var(--panel)',
-        line: 'var(--line)',
-        muted: 'var(--muted)',
+        // `<alpha-value>` lets opacity modifiers work: bg-accent/15, border-line/70 …
+        accent: 'rgb(var(--accent-rgb) / <alpha-value>)',
+        accent2: 'rgb(var(--accent-2-rgb) / <alpha-value>)',
+        ink: 'rgb(var(--ink-rgb) / <alpha-value>)',
+        surface: 'rgb(var(--surface-rgb) / <alpha-value>)',
+        panel: 'rgb(var(--panel-rgb) / <alpha-value>)',
+        line: 'rgb(var(--line-rgb) / <alpha-value>)',
+        muted: 'rgb(var(--muted-rgb) / <alpha-value>)',
       },
       boxShadow: {
         glow: '0 0 40px -8px var(--accent)',

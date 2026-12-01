@@ -212,7 +212,7 @@ export default function App() {
         <PlayerBar />
 
         {/* mobile nav */}
-        <nav className="flex items-center justify-around border-t border-line/60 bg-panel/80 px-1 py-1.5 backdrop-blur-xl lg:hidden">
+        <nav className="flex items-center justify-around border-t border-line/60 bg-panel/80 px-1 py-1.5 pb-[max(6px,env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden">
           {NAV.map((n) => (
             <button
               key={n.id}

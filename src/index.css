@@ -20,6 +20,14 @@
   --muted: #8b95a3;
 
   /* derived — overwritten by applyTheme() */
+  --accent-rgb: 0, 229, 255;
+  --accent-2-rgb: 0, 163, 196;
+  --ink-rgb: 238, 244, 248;
+  --surface-rgb: 10, 11, 14;
+  --panel-rgb: 17, 19, 24;
+  --line-rgb: 35, 40, 51;
+  --muted-rgb: 139, 149, 163;
+
   --accent-soft: rgba(0, 229, 255, 0.14);
   --accent-weak: rgba(0, 229, 255, 0.07);
   --panel-soft: rgba(17, 19, 24, 0.72);
@@ -38,6 +46,7 @@ html,
 body,
 #root {
   height: 100%;
+  overscroll-behavior: none;
 }
 
 body {
