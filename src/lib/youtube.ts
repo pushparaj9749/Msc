@@ -1,0 +1,175 @@
+/**
+ * YouTube IFrame fallback backend.
+ *
+ * The direct-stream path (Piped/Invidious → <audio> → Web Audio) gives us DSP but
+ * depends on community proxies that keep dying. When that fails we still have to
+ * play the song, so we fall back to YouTube's own embedded player — no API key,
+ * no proxy, always available. DSP features simply switch off in this mode.
+ */
+declare global {
+  interface Window {
+    YT?: any;
+    onYouTubeIframeAPIReady?: () => void;
+  }
+}
+
+let apiPromise: Promise<void> | null = null;
+
+export function loadYouTubeAPI(): Promise<void> {
+  if (apiPromise) return apiPromise;
+  apiPromise = new Promise<void>((resolve, reject) => {
+    if (window.YT && window.YT.Player) return resolve();
+    const existing = document.getElementById('yt-iframe-api');
+    if (!existing) {
+      const s = document.createElement('script');
+      s.id = 'yt-iframe-api';
+      s.src = 'https://www.youtube.com/iframe_api';
+      s.async = true;
+      document.head.appendChild(s);
+    }
+    const started = Date.now();
+    window.onYouTubeIframeAPIReady = () => resolve();
+    const poll = window.setInterval(() => {
+      if (window.YT && window.YT.Player) {
+        window.clearInterval(poll);
+        resolve();
+      } else if (Date.now() - started > 12000) {
+        window.clearInterval(poll);
+        reject(new Error('YouTube player load nahi hua (internet check karo).'));
+      }
+    }, 250);
+  });
+  return apiPromise;
+}
+
+export class YouTubeBackend {
+  private player: any = null;
+  private wrapper: HTMLDivElement | null = null;
+  ready = false;
+  active = false;
+  onEnded: (() => void) | null = null;
+  onError: ((code: number) => void) | null = null;
+
+  async ensureHost(): Promise<void> {
+    await loadYouTubeAPI();
+    if (this.player) return;
+
+    const host = document.createElement('div');
+    host.id = 'yt-host';
+    host.style.cssText =
+      'position:fixed;right:0;bottom:0;width:1px;height:1px;opacity:0.01;pointer-events:none;z-index:-1;';
+    const inner = document.createElement('div');
+    host.appendChild(inner);
+    document.body.appendChild(host);
+    this.wrapper = host;
+
+    await new Promise<void>((resolve) => {
+      this.player = new window.YT.Player(inner, {
+        height: '180',
+        width: '320',
+        videoId: '',
+        playerVars: {
+          autoplay: 1,
+          controls: 0,
+          disablekb: 1,
+          playsinline: 1,
+          rel: 0,
+          modestbranding: 1,
+          origin: window.location.origin,
+        },
+        events: {
+          onReady: () => {
+            this.ready = true;
+            resolve();
+          },
+          onStateChange: (e: any) => {
+            if (e.data === 0) this.onEnded?.();
+          },
+          onError: (e: any) => this.onError?.(Number(e.data ?? -1)),
+        },
+      });
+    });
+  }
+
+  async play(videoId: string): Promise<void> {
+    await this.ensureHost();
+    this.active = true;
+    if (!this.player) throw new Error('YouTube player unavailable');
+
+    const current = this.player.getVideoData?.()?.video_id;
+    if (current === videoId) {
+      this.player.playVideo();
+      return;
+    }
+    // loadVideoById is asynchronous internally; play right after
+    this.player.loadVideoById(videoId);
+    this.player.playVideo();
+  }
+
+  pause() {
+    try {
+      this.player?.pauseVideo();
+    } catch {
+      /* not ready */
+    }
+  }
+
+  resume() {
+    try {
+      this.player?.playVideo();
+    } catch {
+      /* not ready */
+    }
+  }
+
+  seek(sec: number) {
+    try {
+      this.player?.seekTo(sec, true);
+    } catch {
+      /* not ready */
+    }
+  }
+
+  setVolume(v: number) {
+    try {
+      this.player?.setVolume(Math.round(Math.max(0, Math.min(1, v)) * 100));
+    } catch {
+      /* not ready */
+    }
+  }
+
+  get currentTime(): number {
+    try {
+      return this.player?.getCurrentTime?.() ?? 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  get duration(): number {
+    try {
+      return this.player?.getDuration?.() ?? 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  get state(): number {
+    try {
+      return this.player?.getPlayerState?.() ?? -1;
+    } catch {
+      return -1;
+    }
+  }
+
+  stop() {
+    this.active = false;
+    try {
+      this.player?.stopVideo?.();
+    } catch {
+      /* noop */
+    }
+  }
+}
+
+export const youtube = new YouTubeBackend();

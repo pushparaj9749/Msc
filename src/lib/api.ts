@@ -11,17 +11,44 @@ export type Track = {
 const PIPED = [
   'https://pipedapi.kavin.rocks',
   'https://pipedapi.adminforge.de',
-  'https://api.piped.private.coffee',
   'https://pipedapi.reallyaweso.me',
   'https://piapi.ggtyler.dev',
   'https://pipedapi.ducks.party',
+  'https://api.piped.private.coffee',
+  'https://pipedapi.drgns.space',
+  'https://pipedapi.leptons.xyz',
 ];
 
 const INVIDIOUS = [
   'https://inv.nadeko.net',
   'https://invidious.nerdvpn.de',
   'https://yewtu.be',
+  'https://inv.tux.pizza',
+  'https://invidious.f5.si',
+  'https://iv.melmac.space',
 ];
+
+/** Resolve with the first promise that succeeds; reject when all fail. */
+function firstSuccess<T>(tasks: Array<Promise<T>>): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    let left = tasks.length;
+    let settled = false;
+    if (!left) reject(new Error('no instances'));
+    tasks.forEach((task) => {
+      task
+        .then((value) => {
+          if (!settled) {
+            settled = true;
+            resolve(value);
+          }
+        })
+        .catch(() => {
+          left -= 1;
+          if (left <= 0 && !settled) reject(new Error('all instances failed'));
+        });
+    });
+  });
+}
 
 const TIMEOUT = 9000;
 
@@ -68,66 +95,54 @@ export async function searchTracks(query: string, limit = 24): Promise<Track[]> 
   const q = query.trim();
   if (!q) return [];
 
-  // Direct link / raw id
+  // Direct link / raw id → no search needed
   const directId = parseYouTubeId(q);
-  if (directId) {
-    const t = await resolveMeta(directId);
-    return [t];
-  }
+  if (directId) return [await resolveMeta(directId)];
 
-  // 1) Piped
-  for (let i = 0; i < PIPED.length; i++) {
-    const base = PIPED[(pipedIdx + i) % PIPED.length];
-    try {
-      const data = await getJSON(`${base}/search?q=${encodeURIComponent(q)}&filter=music_songs`);
-      const items = (data?.items ?? []) as any[];
-      const out: Track[] = items
-        .filter((it) => it.type === 'stream' && it.url)
-        .slice(0, limit)
-        .map((it) => ({
-          id: String(it.url).split('v=')[1] ?? '',
-          title: clean(it.title ?? 'Unknown'),
-          artist: clean(it.uploaderName ?? 'Unknown'),
-          duration: Number(it.duration ?? 0),
-          thumb: undefined, // no YouTube thumbnails — our own visuals instead
-        }))
-        .filter((t) => t.id);
-      if (out.length) {
-        pipedIdx = (pipedIdx + i) % PIPED.length;
-        return out;
-      }
-    } catch {
-      /* next instance */
-    }
-  }
+  const fromPiped = (base: string) => async (): Promise<Track[]> => {
+    const data = await getJSON(`${base}/search?q=${encodeURIComponent(q)}&filter=music_songs`, 7000);
+    const items = (data?.items ?? []) as any[];
+    const out: Track[] = items
+      .filter((it) => it.type === 'stream' && it.url)
+      .slice(0, limit)
+      .map((it) => ({
+        id: String(it.url).split('v=')[1] ?? '',
+        title: clean(it.title ?? 'Unknown'),
+        artist: clean(it.uploaderName ?? 'Unknown'),
+        duration: Number(it.duration ?? 0),
+        thumb: undefined, // never show YouTube thumbnails — our own art instead
+      }))
+      .filter((t) => t.id);
+    if (!out.length) throw new Error('empty');
+    return out;
+  };
 
-  // 2) Invidious
-  for (let i = 0; i < INVIDIOUS.length; i++) {
-    const base = INVIDIOUS[(invIdx + i) % INVIDIOUS.length];
-    try {
-      const data = await getJSON(
-        `${base}/api/v1/search?q=${encodeURIComponent(q)}&type=video&sort_by=relevance`,
-      );
-      const items = (data ?? []) as any[];
-      const out: Track[] = items
-        .filter((it) => it.videoId)
-        .slice(0, limit)
-        .map((it) => ({
-          id: it.videoId,
-          title: clean(it.title ?? 'Unknown'),
-          artist: clean(it.author ?? 'Unknown'),
-          duration: Number(it.lengthSeconds ?? 0),
-        }));
-      if (out.length) {
-        invIdx = (invIdx + i) % INVIDIOUS.length;
-        return out;
-      }
-    } catch {
-      /* next */
-    }
-  }
+  const fromInvidious = (base: string) => async (): Promise<Track[]> => {
+    const data = await getJSON(
+      `${base}/api/v1/search?q=${encodeURIComponent(q)}&type=video&sort_by=relevance`,
+      8000,
+    );
+    const items = (data ?? []) as any[];
+    const out: Track[] = items
+      .filter((it) => it.videoId)
+      .slice(0, limit)
+      .map((it) => ({
+        id: it.videoId,
+        title: clean(it.title ?? 'Unknown'),
+        artist: clean(it.author ?? 'Unknown'),
+        duration: Number(it.lengthSeconds ?? 0),
+      }));
+    if (!out.length) throw new Error('empty');
+    return out;
+  };
 
-  throw new Error('Koi bhi server jawab nahi de raha. Thodi der baad try karo.');
+  // Race the mirrors — first one with results wins (much faster than serial).
+  const tasks = [...PIPED.map(fromPiped), ...INVIDIOUS.map(fromInvidious)].map((f) => f());
+  try {
+    return await firstSuccess(tasks);
+  } catch {
+    throw new Error('Search servers jawab nahi de rahe. YouTube link paste karke try karo.');
+  }
 }
 
 const metaCache = new Map<string, Track>();
@@ -176,46 +191,34 @@ export async function resolveAudio(id: string): Promise<string> {
   const hit = streamCache.get(id);
   if (hit && hit.exp > Date.now()) return hit.url;
 
-  // 1) Piped audioStreams
-  for (const base of PIPED) {
-    try {
-      const d = await getJSON(`${base}/streams/${id}`, 9000);
-      const streams = (d?.audioStreams ?? []) as any[];
-      if (streams.length) {
-        const best = streams
-          .filter((s) => s.url)
-          .sort((a, b) => Number(b.bitrate ?? 0) - Number(a.bitrate ?? 0))[0];
-        if (best?.url) {
-          streamCache.set(id, { url: best.url, exp: Date.now() + 60 * 60 * 1000 });
-          return best.url;
-        }
-      }
-    } catch {
-      /* next */
-    }
-  }
+  const fromPiped = (base: string) => async (): Promise<string> => {
+    const d = await getJSON(`${base}/streams/${id}`, 6500);
+    const streams = (d?.audioStreams ?? []) as any[];
+    const best = streams
+      .filter((s) => s.url)
+      .sort((a, b) => Number(b.bitrate ?? 0) - Number(a.bitrate ?? 0))[0];
+    if (!best?.url) throw new Error('no audio');
+    return best.url as string;
+  };
 
-  // 2) Invidious adaptiveFormats
-  for (const base of INVIDIOUS) {
-    try {
-      const d = await getJSON(`${base}/api/v1/videos/${id}`, 9000);
-      const formats = [
-        ...(d?.adaptiveFormats ?? []),
-        ...(d?.formatStreams ?? []),
-      ] as any[];
-      const audio = formats
-        .filter((f) => f.url && String(f.type ?? '').startsWith('audio'))
-        .sort((a, b) => Number(b.bitrate ?? 0) - Number(a.bitrate ?? 0))[0];
-      if (audio?.url) {
-        streamCache.set(id, { url: audio.url, exp: Date.now() + 60 * 60 * 1000 });
-        return audio.url;
-      }
-    } catch {
-      /* next */
-    }
-  }
+  const fromInvidious = (base: string) => async (): Promise<string> => {
+    const d = await getJSON(`${base}/api/v1/videos/${id}?fields=adaptiveFormats,formatStreams`, 6500);
+    const formats = [...(d?.adaptiveFormats ?? []), ...(d?.formatStreams ?? [])] as any[];
+    const audio = formats
+      .filter((f) => f.url && String(f.type ?? '').startsWith('audio'))
+      .sort((a, b) => Number(b.bitrate ?? 0) - Number(a.bitrate ?? 0))[0];
+    if (!audio?.url) throw new Error('no audio');
+    return audio.url as string;
+  };
 
-  throw new Error('Audio stream nahi mila — gaana unavailable ho sakta hai.');
+  const tasks = [...PIPED.map(fromPiped), ...INVIDIOUS.map(fromInvidious)].map((f) => f());
+  try {
+    const url = await firstSuccess(tasks);
+    streamCache.set(id, { url, exp: Date.now() + 45 * 60 * 1000 });
+    return url;
+  } catch {
+    throw new Error('Direct stream nahi mila — YouTube player se chalayenge.');
+  }
 }
 
 /** Synced lyrics via lrclib.net (free, no key). */

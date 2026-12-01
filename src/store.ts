@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { youtube } from './lib/youtube';
 import {
   activeDeck,
   idleDeck,
@@ -96,6 +97,9 @@ type PlayerState = {
   playing: boolean;
   loading: boolean;
   error: string | null;
+  backend: 'audio' | 'yt';
+  playbackMode: 'auto' | 'direct' | 'embed';
+  setPlaybackMode: (m: 'auto' | 'direct' | 'embed') => void;
   unlocked: boolean;
   unlock: () => Promise<void>;
   toggle: () => Promise<void>;
@@ -190,6 +194,41 @@ export const usePlayer = create<PlayerState>()(
 
         set({ loading: true, error: null, index: i, current: track, position: 0, duration: track.duration || 0, lyrics: [] });
 
+        const startEmbed = async () => {
+          youtube.onEnded = () => {
+            const st = get();
+            if (st.repeat === 'one') {
+              youtube.seek(0);
+              youtube.resume();
+              return;
+            }
+            void st.next();
+          };
+          youtube.onError = (code) => {
+            set({
+              error:
+                code === 150 || code === 101
+                  ? 'Yeh video owner ne embed block kiya hai — doosra gaana try karo.'
+                  : 'YouTube player ne yeh gaana nahi chalaya.',
+              playing: false,
+              loading: false,
+            });
+          };
+          await youtube.play(track.id);
+          youtube.setVolume(get().volume);
+          activeDeck().pause();
+          set({ backend: 'yt', playing: true, loading: false });
+        };
+
+        if (get().playbackMode === 'embed') {
+          try {
+            await startEmbed();
+          } catch (e: any) {
+            set({ loading: false, playing: false, error: e?.message ?? 'Embed playback failed' });
+          }
+          return;
+        }
+
         try {
           const d = activeDeck();
           if (!d.ctx) await d.init();
@@ -198,7 +237,8 @@ export const usePlayer = create<PlayerState>()(
           d.setMode('studio');
           d.apply(get().preset);
           await d.play();
-          set({ playing: true, loading: false });
+          youtube.stop();
+          set({ playing: true, loading: false, backend: 'audio' });
           d.el.onended = () => {
             const { repeat: rep } = get();
             if (rep === 'one') {
@@ -233,6 +273,15 @@ export const usePlayer = create<PlayerState>()(
               : { history: [track, ...s.history.filter((h) => h.id !== track.id)].slice(0, 60) },
           );
         } catch (e: any) {
+          // Direct stream failed (proxy down / CORS) — fall back to the YouTube embed.
+          if (get().playbackMode !== 'direct') {
+            try {
+              await startEmbed();
+              return;
+            } catch {
+              /* fall through to the error below */
+            }
+          }
           set({ loading: false, playing: false, error: e?.message ?? 'Track load failed' });
         }
       },
@@ -240,6 +289,9 @@ export const usePlayer = create<PlayerState>()(
       playing: false,
       loading: false,
       error: null,
+      backend: 'audio',
+      playbackMode: 'auto',
+      setPlaybackMode: (m) => set({ playbackMode: m }),
       unlocked: false,
 
       unlock: async () => {
@@ -258,12 +310,15 @@ export const usePlayer = create<PlayerState>()(
           return;
         }
         await get().unlock();
+        const onYt = get().backend === 'yt';
         if (playing) {
-          activeDeck().pause();
+          if (onYt) youtube.pause();
+          else activeDeck().pause();
           set({ playing: false });
         } else {
           try {
-            await activeDeck().play();
+            if (onYt) youtube.resume();
+            else await activeDeck().play();
             set({ playing: true });
           } catch {
             set({ playing: false, error: 'Playback blocked — tap again' });
@@ -286,8 +341,9 @@ export const usePlayer = create<PlayerState>()(
       prev: async () => {
         const { index, queue } = get();
         if (!queue.length) return;
-        if (activeDeck().currentTime > 4) {
-          activeDeck().seek(0);
+        if (currentPosition(get) > 4) {
+          if (get().backend === 'yt') youtube.seek(0);
+          else activeDeck().seek(0);
           return;
         }
         const p = index - 1 < 0 ? queue.length - 1 : index - 1;
@@ -297,6 +353,7 @@ export const usePlayer = create<PlayerState>()(
       volume: 0.8,
       setVolume: (v) => {
         setAllVolumes(v);
+        youtube.setVolume(v);
         set({ volume: v, muted: v === 0 });
       },
       muted: false,
@@ -320,7 +377,8 @@ export const usePlayer = create<PlayerState>()(
           return next;
         }),
       seekTo: (sec) => {
-        activeDeck().seek(sec);
+        if (get().backend === 'yt') youtube.seek(sec);
+        else activeDeck().seek(sec);
         set({ position: sec });
       },
 
@@ -360,6 +418,7 @@ export const usePlayer = create<PlayerState>()(
       partialize: (s) => ({
         features: s.features,
         themeId: s.themeId,
+        playbackMode: s.playbackMode,
         presetId: s.presetId,
         volume: s.volume,
         favorites: s.favorites,
@@ -379,7 +438,7 @@ let fading = false;
 
 function maybeCrossfade() {
   const s = usePlayer.getState();
-  if (!s.features.crossfade || fading || !s.playing) return;
+  if (!s.features.crossfade || fading || !s.playing || s.backend !== 'audio') return;
   if (s.queue.length < 2 || s.repeat === 'one') return;
 
   const from = activeDeck();
@@ -449,18 +508,27 @@ function maybeCrossfade() {
   })();
 }
 
+function currentPosition(get: () => PlayerState): number {
+  return get().backend === 'yt' ? youtube.currentTime : activeDeck().currentTime;
+}
+
+function currentDuration(get: () => PlayerState): number {
+  return get().backend === 'yt' ? youtube.duration : activeDeck().duration;
+}
+
 /** Start the global animation ticker (progress + sleep timer + recovery). */
 export function startTicker() {
   let last = 0;
   const loop = () => {
     const s = usePlayer.getState();
-    const d = activeDeck();
     if (s.current) {
-      s.tick(d.currentTime, d.duration);
-      maybeCrossfade();
-      if (Date.now() - last > 5000 && d.currentTime > 1) {
+      const p = currentPosition(usePlayer.getState);
+      const d = currentDuration(usePlayer.getState);
+      s.tick(p, d);
+      if (s.backend === 'audio') maybeCrossfade();
+      if (Date.now() - last > 5000 && p > 1) {
         last = Date.now();
-        usePlayer.setState({ lastSaved: { trackId: s.current.id, pos: d.currentTime } });
+        usePlayer.setState({ lastSaved: { trackId: s.current.id, pos: p } });
       }
     }
     requestAnimationFrame(loop);

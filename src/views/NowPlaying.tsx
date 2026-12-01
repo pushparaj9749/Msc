@@ -29,6 +29,8 @@ export function NowPlaying() {
     playIndex,
     setVolume,
     volume,
+    setView,
+    backend,
   } = usePlayer();
 
   const [scene, setScene] = useState<string>(() => localStorage.getItem('aw-scene') ?? 'orb');
@@ -65,10 +67,26 @@ export function NowPlaying() {
   if (!current) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
-        <img src="/mark-transparent.png" alt="" className="h-28 w-28 opacity-40" />
+        <img src="/mark-transparent.png" alt="" className="h-28 w-28 opacity-50" />
         <div className="text-lg font-semibold">Kuch bajao bhai 🎧</div>
-        <div className="max-w-xs text-[12.5px] text-muted">
-          Search se gaana chuno, ya YouTube link paste kar do. Player yahin khul jayega.
+        <div className="max-w-xs text-[12.5px] leading-relaxed text-muted">
+          Search se gaana chuno, ya YouTube link paste kar do — player khud yahan aa jayega.
+        </div>
+        <div className="mt-1 flex flex-wrap justify-center gap-2">
+          <button className="btn-accent px-4 py-2" onClick={() => setView('home')}>
+            <Icon name="search" size={15} /> Discover
+          </button>
+          {usePlayer.getState().history.length > 0 && (
+            <button
+              className="btn px-4 py-2"
+              onClick={() => {
+                const h = usePlayer.getState().history;
+                usePlayer.getState().setQueue(h, 0);
+              }}
+            >
+              <Icon name="play" size={15} /> Last gaana
+            </button>
+          )}
         </div>
       </div>
     );
@@ -125,6 +143,9 @@ export function NowPlaying() {
             {activePreset?.rate !== 1 ? (
               <span className="chip !py-0.5 !text-[9px]">{activePreset?.rate?.toFixed(2)}×</span>
             ) : null}
+            {backend === 'yt' && (
+              <span className="chip !py-0.5 !text-[9px] !border-amber-400/40 !text-amber-300">Embed · DSP off</span>
+            )}
           </div>
           <h1 className="title-xl text-2xl leading-tight sm:text-3xl">{current.title}</h1>
           <p className="mt-1 text-[13px] text-muted">{current.artist}</p>

@@ -17,7 +17,7 @@ A music player that doesn't behave like a normal player: 8D head-orbit DSP, WebG
 
 | Area | What you get |
 |---|---|
-| **Search & play** | Free public Piped / Invidious instances (no API key), YouTube link paste, queue, shuffle, repeat |
+| **Search & play** | Free public Piped / Invidious mirrors raced in parallel, **automatic YouTube-embed fallback** when a mirror is down, link paste, queue, shuffle, repeat |
 | **Audio engine** | Web Audio graph: 3-band EQ + bass shelf, procedurally generated reverb IR, HRTF panner for 8D orbit, playback-rate studio |
 | **Presets** | 120 DSP presets — `09D Slow Head-Orbit`, Slowed + Reverb, Nightcore, Cathedral, Lo-Fi Tape… |
 | **Visualizers** | 12 Three.js scenes, audio-reactive, auto-paused on screen off |
@@ -92,6 +92,17 @@ docs/              feature spec, brand assets, keystore + APK update strategy
 - Setup + backup instructions: [`docs/KEYSTORE-SETUP.md`](docs/KEYSTORE-SETUP.md)
 - Update strategy (why users never uninstall): [`docs/ANDROID-UPDATE-STRATEGY.md`](docs/ANDROID-UPDATE-STRATEGY.md)
 - Termux walkthrough: [`docs/TERMUX-KEYSTORE.md`](docs/TERMUX-KEYSTORE.md)
+
+## 🔀 Playback modes
+
+| Mode | Engine | DSP |
+|---|---|---|
+| **Auto** (default) | Direct stream first, YouTube embed if that fails | on for direct, off for embed |
+| **Direct DSP** | Proxied audio → Web Audio | always on |
+| **Embed** | YouTube's own player | off |
+
+The player badge tells you which one is live. If a song shows *"Embed · DSP off"*, that track
+simply couldn't be proxied — it still plays.
 
 ## ⚠️ Notes
 

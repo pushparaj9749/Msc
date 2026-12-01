@@ -7,7 +7,7 @@ import { setAllModes, activeDeck } from '../lib/audio';
 const CATS = ['Audio', 'Visual', 'Tools', 'Play'] as const;
 
 export function Settings() {
-  const { features, toggleFeature, setView, theme, preset, volume, setVolume } = usePlayer();
+  const { features, toggleFeature, setView, theme, preset, volume, setVolume, playbackMode, setPlaybackMode } = usePlayer();
   const [cat, setCat] = useState<(typeof CATS)[number] | 'All'>('All');
   const [mode, setMode] = useState<'studio' | 'safe'>(() => activeDeck().mode);
 
@@ -117,6 +117,33 @@ export function Settings() {
             onChange={(e) => setVolume(Number(e.target.value))}
             className="w-36"
           />
+        </div>
+
+        <div className="px-4 py-3">
+          <div className="text-[13px] font-medium">Playback mode</div>
+          <div className="text-[11.5px] leading-relaxed text-muted">
+            <b className="text-ink">Auto</b> = pehle direct stream (DSP on), fail ho to YouTube embed.
+            <b className="text-ink"> Embed</b> = hamesha YouTube player (DSP off, hamesha chalta hai).
+          </div>
+          <div className="mt-2 flex gap-1.5">
+            {([
+              ['auto', 'Auto'],
+              ['direct', 'Direct DSP'],
+              ['embed', 'Embed'],
+            ] as const).map(([id, label]) => (
+              <button
+                key={id}
+                onClick={() => setPlaybackMode(id)}
+                className={`flex-1 rounded-lg border px-3 py-1.5 text-[12px] transition-colors ${
+                  playbackMode === id
+                    ? 'border-accent bg-accent/15 text-accent'
+                    : 'border-line text-muted hover:text-ink'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="flex items-center justify-between gap-3 px-4 py-3">

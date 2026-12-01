@@ -1,6 +1,7 @@
 import { usePlayer } from '../store';
 import { Icon } from './Icon';
 import { TrackArt, fmt } from './Bits';
+import { tap } from '../lib/native';
 
 export function PlayerBar() {
   const {
@@ -23,9 +24,40 @@ export function PlayerBar() {
     setView,
     view,
     loading,
+    history,
+    setQueue,
   } = usePlayer();
 
-  if (!current) return null;
+  // Always render: an invisible player is how apps end up with "no play button".
+  if (!current) {
+    return (
+      <div className="pointer-events-auto relative z-30 border-t border-line/80 bg-panel/80 backdrop-blur-2xl">
+        <div className="flex items-center gap-3 px-3 py-2.5 sm:px-5">
+          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-line text-muted">
+            <Icon name="disc" size={18} />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="text-[12.5px] font-medium">Kuch nahi chal raha</div>
+            <div className="truncate text-[11px] text-muted">
+              {history.length ? 'Last gaana resume karo' : 'Search se gaana chuno'}
+            </div>
+          </div>
+          <button
+            className="btn-accent px-3.5 py-2 text-[12px]"
+            onClick={() => {
+              if (history.length) {
+                setQueue(history, 0);
+              } else {
+                setView('home');
+              }
+            }}
+          >
+            <Icon name="play" size={14} /> Play
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const pct = duration ? Math.min(100, (position / duration) * 100) : 0;
 
@@ -67,18 +99,21 @@ export function PlayerBar() {
           <button className={`btn-ghost ${shuffle ? 'text-accent' : ''}`} onClick={() => setShuffle(!shuffle)} title="Shuffle">
             <Icon name="shuffle" size={17} />
           </button>
-          <button className="btn-ghost" onClick={() => void prev()} title="Previous">
+          <button className="btn-ghost" onClick={() => { tap(); void prev(); }} title="Previous">
             <Icon name="prev" size={18} />
           </button>
           <button
-            onClick={() => void toggle()}
+            onClick={() => {
+              tap('medium');
+              void toggle();
+            }}
             className="grid h-10 w-10 place-items-center rounded-full bg-accent text-black transition-transform active:scale-95"
             style={{ boxShadow: '0 8px 30px -10px var(--accent)' }}
             title="Play / Pause"
           >
             <Icon name={loading ? 'spinner' : playing ? 'pause' : 'play'} size={18} className={loading ? 'animate-spin' : ''} />
           </button>
-          <button className="btn-ghost" onClick={() => void next()} title="Next">
+          <button className="btn-ghost" onClick={() => { tap(); void next(); }} title="Next">
             <Icon name="next" size={18} />
           </button>
           <button
@@ -96,7 +131,10 @@ export function PlayerBar() {
           </button>
           <button
             className="grid h-9 w-9 place-items-center rounded-full bg-accent text-black sm:hidden"
-            onClick={() => void toggle()}
+            onClick={() => {
+              tap('medium');
+              void toggle();
+            }}
           >
             <Icon name={loading ? 'spinner' : playing ? 'pause' : 'play'} size={16} />
           </button>

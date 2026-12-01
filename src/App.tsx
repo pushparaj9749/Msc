@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { usePlayer, startTicker, type View } from './store';
 import { activeDeck, setAllVolumes } from './lib/audio';
 import { Icon } from './components/Icon';
+import { initBackButton, initStatusBar, shareApp } from './lib/native';
 import { PlayerBar } from './components/PlayerBar';
 import { TrackArt } from './components/Bits';
 import { Splash } from './components/Splash';
@@ -21,8 +22,22 @@ const NAV: Array<{ id: View; label: string; icon: string; hint: string }> = [
 ];
 
 export default function App() {
-  const { view, setView, features, current, playing, next, prev, toggle, sleepEndsAt, setSleep, volume, setVolume, lastSaved, setQueue, playIndex } =
-    usePlayer();
+  const {
+    view,
+    setView,
+    features,
+    current,
+    playing,
+    next,
+    prev,
+    toggle,
+    sleepEndsAt,
+    setSleep,
+    volume,
+    lastSaved,
+    setQueue,
+    error,
+  } = usePlayer();
   const [splash, setSplash] = useState(true);
   const [recovery, setRecovery] = useState(false);
 
@@ -32,6 +47,19 @@ export default function App() {
     s.setTheme(s.themeId);
     s.setPreset(s.presetId);
     setAllVolumes(s.volume);
+  }, []);
+
+  // Native shell: dark status bar + sane hardware-back behaviour.
+  useEffect(() => {
+    void initStatusBar();
+    void initBackButton(() => {
+      const st = usePlayer.getState();
+      if (st.view !== 'home') {
+        st.setView('home');
+        return true;
+      }
+      return false;
+    });
   }, []);
 
   useEffect(() => {
@@ -186,9 +214,14 @@ export default function App() {
             <img src="/icons/icon-64.png" alt="" className="h-8 w-8 rounded-lg" />
             <span className="font-display text-[12px] font-extrabold tracking-[0.16em]">ANKITWAVE</span>
           </div>
-          <button className="btn-ghost" onClick={() => setView('settings')}>
-            <Icon name="settings" size={19} />
-          </button>
+          <div className="flex items-center gap-1">
+            <button className="btn-ghost" onClick={() => void shareApp()} aria-label="Share">
+              <Icon name="upload" size={18} />
+            </button>
+            <button className="btn-ghost" onClick={() => setView('settings')} aria-label="Settings">
+              <Icon name="settings" size={19} />
+            </button>
+          </div>
         </header>
 
         {recovery && (
@@ -266,6 +299,20 @@ export default function App() {
           ))}
         </nav>
       </div>
+
+      {error && (
+        <div className="fixed bottom-[150px] left-1/2 z-50 flex w-[calc(100%-32px)] max-w-md -translate-x-1/2 items-start gap-2 rounded-xl border border-red-400/40 bg-[#2a1215]/95 px-3.5 py-2.5 text-[12px] leading-relaxed text-red-200 shadow-soft backdrop-blur">
+          <Icon name="close" size={14} className="mt-0.5 shrink-0" />
+          <span className="flex-1">{error}</span>
+          <button
+            className="shrink-0 rounded px-1 text-red-300 hover:text-white"
+            onClick={() => usePlayer.setState({ error: null })}
+            aria-label="Dismiss"
+          >
+            ×
+          </button>
+        </div>
+      )}
     </div>
   );
 }
