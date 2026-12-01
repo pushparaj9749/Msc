@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { usePlayer } from '../store';
 import { Icon } from '../components/Icon';
 import { EmptyState, SectionTitle, TrackRow } from '../components/Bits';
-import { engine } from '../lib/audio';
+import { activeDeck } from '../lib/audio';
 
 export function Library() {
   const {
@@ -162,7 +162,7 @@ export function Library() {
                   <button
                     className="btn"
                     onClick={() => {
-                      engine.seek(0);
+                      activeDeck().seek(0);
                       void usePlayer.getState().toggle();
                     }}
                   >

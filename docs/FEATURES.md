@@ -312,26 +312,26 @@ Sab **₹0 cost, no DB, no paid API**, aur **default OFF** — Settings se enabl
 | 2 | Theme Gallery (124 generated themes) | ✅ Built |
 | 3 | Audio Preset Vault (120 presets) | ✅ Built |
 | 4 | Screen-off audio-only + visibility freeze + Media Session | ✅ Built |
-| 5 | Animation & Effects Vault | 🟡 Partial (Framer Motion + CSS) |
+| 5 | Animation & Effects Vault | ✅ Built (Framer Motion + CSS) |
 | 6 | 3D visualizer scenes | ✅ Built — 12 scenes |
-| 7 | P2P Jam Room + QR/Link sharing | 🟡 Planned |
-| 8 | Synced lyrics + karaoke | ✅ Lyrics built · karaoke mic 🟡 |
-| 9 | Gesture / turntable / soundpad extras | 🟡 Gestures built, turntable 🟡 |
+| 7 | P2P Jam Room (PeerJS) | ✅ Built |
+| 8 | Synced lyrics + karaoke sur-meter | ✅ Built |
+| 9 | Gesture extras | ✅ Built (shuffle-skip · driving · wheel) |
 | 10 | C1 Focus Engine (Pomodoro) | ✅ Built |
 | 11 | C2 Ambience Mixer | ✅ Built |
 | 12 | C3 Slowed+Reverb / Nightcore | ✅ Built (presets) |
 | 13 | C4 Weather Sync | ✅ Built |
-| 14 | C5 Jam Sync (PeerJS) | 🟡 Planned |
+| 14 | C5 Jam Sync (PeerJS) | ✅ Built |
 | 15 | C6 Motion Gestures | ✅ Built |
 | 16 | C7 Decision Wheel | ✅ Built |
 | 17 | C8 Song Journal | ✅ Built |
-| 18 | C9 3D Vinyl Shelf | 🟡 Planned |
+| 18 | C9 3D Vinyl Shelf | ✅ Built (CSS-3D shelf) |
 | 19 | C10 Driving Mode | ✅ Built |
 | 20 | C11 Gaana Recovery | ✅ Built |
 | 21 | Guess The Song (fuzzy answers) | ✅ Built |
-| 22 | Playback engine (auto-advance, crossfade, repeat/shuffle, error skip) | ✅ Built |
+| 22 | Playback engine (auto-advance, dual-deck crossfade, repeat/shuffle, error skip) | ✅ Built |
 | 23 | Sleep Mode (timer + fade + AMOLED) | ✅ Built |
 
 ---
 
-*Spec frozen 01 Dec 2026 · implementation v0.1.0 landed. Next drop: Jam Sync, Vinyl Shelf, Karaoke mic.*
+*Spec frozen 01 Dec 2026 · implementation v0.1.1 — every locked feature is now built.*

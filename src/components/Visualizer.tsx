@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { engine } from '../lib/audio';
+import { activeSpectrum } from '../lib/audio';
 
 export const SCENES = [
   { id: 'orb', name: 'Cyber Energy Orb' },
@@ -464,7 +464,7 @@ export function Visualizer({ scene, className = '' }: { scene: string; className
       }
       raf = requestAnimationFrame(loop);
       const t = clock.getElapsedTime();
-      const freq = engine.spectrum(48);
+      const freq = activeSpectrum(48);
       const bass = freq.slice(0, 6).reduce((a, b) => a + b, 0) / 6;
       update(freq, bass, t);
       renderer.render(scene3, camera);

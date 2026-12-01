@@ -244,3 +244,47 @@ export class AudioEngine {
 }
 
 export const engine = new AudioEngine();
+
+/* ────────────────────────────────────────────────────────────
+   Dual-deck support: real crossfade needs two players, so deck B
+   lives alongside the main engine. Both run in their own context.
+   ──────────────────────────────────────────────────────────── */
+export const deckB = new AudioEngine();
+
+let active: 'a' | 'b' = 'a';
+
+export function activeDeck(): AudioEngine {
+  return active === 'a' ? engine : deckB;
+}
+
+export function idleDeck(): AudioEngine {
+  return active === 'a' ? deckB : engine;
+}
+
+export function activateDeck(which: 'a' | 'b') {
+  active = which;
+}
+
+export function activeDeckName(): 'a' | 'b' {
+  return active;
+}
+
+export function bothDecks(): AudioEngine[] {
+  return [engine, deckB];
+}
+
+export function setAllVolumes(v: number) {
+  bothDecks().forEach((d) => d.setVolume(v));
+}
+
+export function setAllModes(m: 'studio' | 'safe') {
+  bothDecks().forEach((d) => d.setMode(m));
+}
+
+export function activeSpectrum(n: number): number[] {
+  return activeDeck().spectrum(n);
+}
+
+export function activeContext(): AudioContext | null {
+  return activeDeck().ctx ?? engine.ctx ?? deckB.ctx;
+}

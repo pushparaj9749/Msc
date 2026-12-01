@@ -18,7 +18,7 @@ A music player that doesn't behave like a normal player: 8D head-orbit DSP, WebG
 | **Presets** | 120 DSP presets — `09D Slow Head-Orbit`, Slowed + Reverb, Nightcore, Cathedral, Lo-Fi Tape… |
 | **Visualizers** | 12 Three.js scenes, audio-reactive, auto-paused on screen off |
 | **Themes** | 124 generated colour systems, UI + 3D share the same tokens |
-| **Toolbox** | Sleep Mode, Focus (Pomodoro), Ambience Mixer, Decision Wheel, Guess The Song, Weather Sync, Gestures, Driving Mode |
+| **Toolbox** | Sleep Mode, Focus (Pomodoro), Ambience Mixer, Decision Wheel, Guess The Song, Weather Sync, Gestures, Driving Mode, **Jam Sync (P2P)**, **Karaoke sur-meter**, **3D Vinyl Shelf**, **Dual-deck Crossfade** |
 | **No album art** | Every track gets generated reactive art from its id — zero thumbnails, zero network images |
 
 ### 🔒 Golden rule

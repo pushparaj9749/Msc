@@ -4,7 +4,6 @@ import { Icon } from '../components/Icon';
 import { TrackArt, fmt } from '../components/Bits';
 import { SCENES, Visualizer } from '../components/Visualizer';
 import { PRESETS } from '../lib/presets';
-import { engine } from '../lib/audio';
 
 export function NowPlaying() {
   const {
@@ -185,10 +184,7 @@ export function NowPlaying() {
                 max={1}
                 step={0.01}
                 value={volume}
-                onChange={(e) => {
-                  setVolume(Number(e.target.value));
-                  engine.setVolume(Number(e.target.value));
-                }}
+                onChange={(e) => setVolume(Number(e.target.value))}
                 className="w-20"
               />
             </div>

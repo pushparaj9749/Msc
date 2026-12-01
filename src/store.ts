@@ -1,6 +1,14 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { engine } from './lib/audio';
+import {
+  activeDeck,
+  idleDeck,
+  activateDeck,
+  activeDeckName,
+  bothDecks,
+  setAllVolumes,
+  setAllModes,
+} from './lib/audio';
 import { NEUTRAL, byId as presetById, type Preset } from './lib/presets';
 import { THEMES, applyTheme, type Theme } from './lib/themes';
 import { resolveAudio, resolveMeta, fetchLyrics, type Track, type LyricLine } from './lib/api';
@@ -25,7 +33,8 @@ export type FeatureId =
   | 'driving'
   | 'recovery'
   | 'guess'
-  | 'karaoke';
+  | 'karaoke'
+  | 'crossfade';
 
 export type FeatureMeta = {
   id: FeatureId;
@@ -55,7 +64,8 @@ export const FEATURES: FeatureMeta[] = [
   { id: 'driving', name: 'Driving Mode', desc: 'Giant buttons, eyes-free controls.', icon: 'car', cat: 'Play' },
   { id: 'recovery', name: 'Gaana Recovery', desc: 'Resume the exact second after a crash.', icon: 'history', cat: 'Tools' },
   { id: 'guess', name: 'Guess The Song', desc: 'Party quiz with typo-proof fuzzy answers.', icon: 'gamepad', cat: 'Play' },
-  { id: 'karaoke', name: 'Mic / Karaoke', desc: 'Sing along with reverb on your mic.', icon: 'mic', cat: 'Audio' },
+  { id: 'karaoke', name: 'Mic / Karaoke', desc: 'Live sur meter — pitch, cents aur score.', icon: 'mic', cat: 'Audio' },
+  { id: 'crossfade', name: 'Crossfade', desc: 'Dual-deck: next track 6s pehle fade-in hota hai, zero gap.', icon: 'wave', cat: 'Audio', hot: true },
 ];
 
 type JournalEntry = { text: string; at: number };
@@ -152,7 +162,7 @@ export const usePlayer = create<PlayerState>()(
       preset: NEUTRAL,
       setPreset: (id) => {
         const p = presetById(id);
-        engine.apply(p);
+        bothDecks().forEach((d) => d.apply(p));
         set({ presetId: p.id, preset: p });
       },
 
@@ -181,23 +191,25 @@ export const usePlayer = create<PlayerState>()(
         set({ loading: true, error: null, index: i, current: track, position: 0, duration: track.duration || 0, lyrics: [] });
 
         try {
-          if (!engine.ctx) await engine.init();
+          const d = activeDeck();
+          if (!d.ctx) await d.init();
           const url = await resolveAudio(track.id);
-          await engine.load(url);
-          engine.setMode('studio');
-          await engine.play();
+          await d.load(url);
+          d.setMode('studio');
+          d.apply(get().preset);
+          await d.play();
           set({ playing: true, loading: false });
-          engine.el.onended = () => {
+          d.el.onended = () => {
             const { repeat: rep } = get();
             if (rep === 'one') {
-              engine.seek(0);
-              void engine.play();
+              d.seek(0);
+              void d.play();
               return;
             }
             void get().next();
           };
           consecutiveFailures = 0;
-          engine.el.onerror = () => {
+          d.el.onerror = () => {
             set({ loading: false, playing: false });
             // silent auto-skip on broken sources, but never loop forever
             if (consecutiveFailures >= 3) {
@@ -231,10 +243,11 @@ export const usePlayer = create<PlayerState>()(
       unlocked: false,
 
       unlock: async () => {
-        if (!engine.ctx) await engine.init();
-        else if (engine.ctx.state === 'suspended') await engine.ctx.resume();
-        engine.setVolume(get().volume);
-        engine.setMode('studio');
+        const d = activeDeck();
+        if (!d.ctx) await d.init();
+        else if (d.ctx.state === 'suspended') await d.ctx.resume();
+        setAllVolumes(get().volume);
+        setAllModes('studio');
         set({ unlocked: true });
       },
 
@@ -246,11 +259,11 @@ export const usePlayer = create<PlayerState>()(
         }
         await get().unlock();
         if (playing) {
-          engine.pause();
+          activeDeck().pause();
           set({ playing: false });
         } else {
           try {
-            await engine.play();
+            await activeDeck().play();
             set({ playing: true });
           } catch {
             set({ playing: false, error: 'Playback blocked — tap again' });
@@ -273,8 +286,8 @@ export const usePlayer = create<PlayerState>()(
       prev: async () => {
         const { index, queue } = get();
         if (!queue.length) return;
-        if (engine.currentTime > 4) {
-          engine.seek(0);
+        if (activeDeck().currentTime > 4) {
+          activeDeck().seek(0);
           return;
         }
         const p = index - 1 < 0 ? queue.length - 1 : index - 1;
@@ -283,12 +296,12 @@ export const usePlayer = create<PlayerState>()(
 
       volume: 0.8,
       setVolume: (v) => {
-        engine.setVolume(v);
+        setAllVolumes(v);
         set({ volume: v, muted: v === 0 });
       },
       muted: false,
       setMuted: (m) => {
-        engine.setVolume(m ? 0 : get().volume);
+        setAllVolumes(m ? 0 : get().volume);
         set({ muted: m });
       },
 
@@ -307,7 +320,7 @@ export const usePlayer = create<PlayerState>()(
           return next;
         }),
       seekTo: (sec) => {
-        engine.seek(sec);
+        activeDeck().seek(sec);
         set({ position: sec });
       },
 
@@ -361,16 +374,93 @@ export const usePlayer = create<PlayerState>()(
   ),
 );
 
+/** True dual-deck crossfade: next track fades in while the current one fades out. */
+let fading = false;
+
+function maybeCrossfade() {
+  const s = usePlayer.getState();
+  if (!s.features.crossfade || fading || !s.playing) return;
+  if (s.queue.length < 2 || s.repeat === 'one') return;
+
+  const from = activeDeck();
+  const dur = from.duration;
+  const pos = from.currentTime;
+  if (!dur || pos < 3) return;
+
+  const left = dur - pos;
+  const FADE = 6;
+  if (left > FADE || left < 2) return;
+
+  const nextIdx = (s.index + 1) % s.queue.length;
+  const nextTrack = s.queue[nextIdx];
+  if (!nextTrack) return;
+
+  fading = true;
+  const to = idleDeck();
+  const baseVol = s.volume;
+
+  (async () => {
+    try {
+      if (!to.ctx) await to.init();
+      const url = await resolveAudio(nextTrack.id);
+      await to.load(url);
+      to.setMode('studio');
+      to.apply(usePlayer.getState().preset);
+      to.setVolume(0);
+      await to.play();
+
+      from.el.onended = null;
+      const startedAt = performance.now();
+      const step = () => {
+        const p = Math.min(1, (performance.now() - startedAt) / (FADE * 1000));
+        from.setVolume(baseVol * (1 - p));
+        to.setVolume(baseVol * p);
+        if (p < 1) {
+          requestAnimationFrame(step);
+          return;
+        }
+        from.pause();
+        from.setVolume(baseVol * 0);
+        to.setVolume(baseVol);
+        activateDeck(activeDeckName() === 'a' ? 'b' : 'a');
+        to.el.onended = () => {
+          const st = usePlayer.getState();
+          if (st.repeat === 'one') {
+            to.seek(0);
+            void to.play();
+            return;
+          }
+          void st.next();
+        };
+        usePlayer.setState({
+          index: nextIdx,
+          current: nextTrack,
+          duration: nextTrack.duration || to.duration,
+          position: 0,
+          loading: false,
+          history: [nextTrack, ...usePlayer.getState().history.filter((h) => h.id !== nextTrack.id)].slice(0, 60),
+        });
+        fading = false;
+      };
+      requestAnimationFrame(step);
+    } catch {
+      fading = false;
+    }
+  })();
+}
+
 /** Start the global animation ticker (progress + sleep timer + recovery). */
 export function startTicker() {
   let last = 0;
   const loop = () => {
     const s = usePlayer.getState();
+    const d = activeDeck();
     if (s.current) {
-      s.tick(engine.currentTime, engine.duration);
-      if (Date.now() - last > 5000 && engine.currentTime > 1) {
+      s.tick(d.currentTime, d.duration);
+      maybeCrossfade();
+      if (Date.now() - last > 5000 && d.currentTime > 1) {
         last = Date.now();
-        usePlayer.setState({ lastSaved: { trackId: s.current.id, pos: engine.currentTime } });
+        usePlayer.setState({ lastSaved: { trackId: s.current.id, pos: d.currentTime } });
       }
     }
     requestAnimationFrame(loop);

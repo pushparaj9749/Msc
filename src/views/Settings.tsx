@@ -2,14 +2,14 @@ import { useMemo, useState } from 'react';
 import { usePlayer, FEATURES } from '../store';
 import { Icon } from '../components/Icon';
 import { Toggle } from '../components/Bits';
-import { engine } from '../lib/audio';
+import { setAllModes, activeDeck } from '../lib/audio';
 
 const CATS = ['Audio', 'Visual', 'Tools', 'Play'] as const;
 
 export function Settings() {
   const { features, toggleFeature, setView, theme, preset, volume, setVolume } = usePlayer();
   const [cat, setCat] = useState<(typeof CATS)[number] | 'All'>('All');
-  const [mode, setMode] = useState(engine.mode);
+  const [mode, setMode] = useState<'studio' | 'safe'>(() => activeDeck().mode);
 
   const list = useMemo(() => (cat === 'All' ? FEATURES : FEATURES.filter((f) => f.cat === cat)), [cat]);
   const onCount = FEATURES.filter((f) => features[f.id]).length;
@@ -104,10 +104,7 @@ export function Settings() {
             max={1}
             step={0.01}
             value={volume}
-            onChange={(e) => {
-              setVolume(Number(e.target.value));
-              engine.setVolume(Number(e.target.value));
-            }}
+            onChange={(e) => setVolume(Number(e.target.value))}
             className="w-36"
           />
         </div>
@@ -124,7 +121,7 @@ export function Settings() {
             onChange={(v) => {
               const m = v ? 'studio' : 'safe';
               setMode(m);
-              engine.setMode(m);
+              setAllModes(m);
             }}
           />
         </div>

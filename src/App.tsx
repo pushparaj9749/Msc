@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { usePlayer, startTicker, type View } from './store';
-import { engine } from './lib/audio';
+import { activeDeck, setAllVolumes } from './lib/audio';
 import { Icon } from './components/Icon';
 import { PlayerBar } from './components/PlayerBar';
 import { Splash } from './components/Splash';
@@ -31,7 +31,7 @@ export default function App() {
     const s = usePlayer.getState();
     s.setTheme(s.themeId);
     s.setPreset(s.presetId);
-    engine.setVolume(s.volume);
+    setAllVolumes(s.volume);
   }, []);
 
   useEffect(() => {
@@ -50,13 +50,13 @@ export default function App() {
     const id = setInterval(() => {
       const left = (sleepEndsAt - Date.now()) / 1000;
       if (left <= 0) {
-        engine.pause();
+        activeDeck().pause();
         usePlayer.setState({ playing: false });
         setSleep(null);
-        engine.setVolume(base);
+        setAllVolumes(base);
         document.body.classList.remove('sleep-mode');
       } else if (left < 90) {
-        engine.setVolume(base * (left / 90));
+        setAllVolumes(base * (left / 90));
         document.body.classList.add('sleep-mode');
       }
     }, 900);
@@ -190,7 +190,7 @@ export default function App() {
                   const t = await import('./lib/api').then((m) => m.resolveMeta(lastSaved.trackId));
                   setQueue([t], 0);
                   setTimeout(() => {
-                    engine.seek(lastSaved.pos);
+                    activeDeck().seek(lastSaved.pos);
                     setView('player');
                   }, 1200);
                 }

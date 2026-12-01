@@ -3,12 +3,13 @@ import { usePlayer, FEATURES, type FeatureId } from '../store';
 import { Icon } from '../components/Icon';
 import { Toggle } from '../components/Bits';
 import { AMBIENCE_LAYERS, Ambience } from '../lib/ambience';
-import { engine } from '../lib/audio';
+import { activeContext } from '../lib/audio';
 import { judge } from '../lib/guess';
 import { fetchWeather, type Weather } from '../lib/api';
 import { fmt } from '../components/Bits';
+import { JamCard, KaraokeCard, VinylShelf } from './Extras';
 
-const ambience = new Ambience(() => engine.ctx);
+const ambience = new Ambience(() => activeContext());
 
 function Card({
   icon,
@@ -105,14 +106,15 @@ function PomodoroCard() {
           setPhase(nextPhase);
           if (phase === 'focus') setDone((d) => d + 1);
           try {
-            if (engine.ctx) {
-              const o = engine.ctx.createOscillator();
-              const g = engine.ctx.createGain();
+            const ctx = activeContext();
+            if (ctx) {
+              const o = ctx.createOscillator();
+              const g = ctx.createGain();
               g.gain.value = 0.08;
               o.frequency.value = nextPhase === 'break' ? 660 : 440;
-              o.connect(g).connect(engine.ctx.destination);
+              o.connect(g).connect(ctx.destination);
               o.start();
-              o.stop(engine.ctx.currentTime + 0.5);
+              o.stop(ctx.currentTime + 0.5);
             }
           } catch {
             /* ignore */
@@ -496,6 +498,7 @@ function DrivingOverlay({ onClose }: { onClose: () => void }) {
 export function Tools() {
   const { features, toggleFeature, setView } = usePlayer();
   const [driving, setDriving] = useState(false);
+  const [shelf, setShelf] = useState(false);
 
   const enable = (id: FeatureId) => {
     if (!features[id]) toggleFeature(id);
@@ -593,16 +596,54 @@ export function Tools() {
             <Icon name="car" size={16} /> Start Driving Mode
           </button>
         </Card>
-      </div>
 
-      <div className="card p-4">
-        <div className="text-[13px] font-semibold">Coming in next drop</div>
-        <div className="mt-1 text-[12px] leading-relaxed text-muted">
-          Jam Sync (P2P rooms), 3D Vinyl Shelf, Karaoke scoring — spec ready hai, abhi build queue mein hai.
-        </div>
+        <Card
+          icon="users"
+          title="Jam Sync"
+          desc="Peer-to-peer room — same gaana, same second, har phone pe."
+          locked={!features.jam}
+          onEnable={() => enable('jam')}
+        >
+          <JamCard />
+        </Card>
+
+        <Card
+          icon="mic"
+          title="Karaoke / Sur Meter"
+          desc="Live pitch detection — note, cents aur sur score."
+          locked={!features.karaoke}
+          onEnable={() => enable('karaoke')}
+        >
+          <KaraokeCard />
+        </Card>
+
+        <Card
+          icon="disc"
+          title="3D Vinyl Shelf"
+          desc="Library ko record shelf ki tarah browse karo."
+          locked={!features.vinyl}
+          onEnable={() => enable('vinyl')}
+        >
+          <button className="btn-accent w-full py-2" onClick={() => setShelf(true)}>
+            <Icon name="disc" size={16} /> Open shelf
+          </button>
+        </Card>
+
+        <Card
+          icon="wave"
+          title="Crossfade"
+          desc="Dual-deck — agla gaana 6 second pehle fade-in, zero gap."
+          locked={!features.crossfade}
+          onEnable={() => enable('crossfade')}
+        >
+          <div className="text-[12px] text-muted">
+            ON hai — jab bhi queue mein agla track ho, 6s pehle smooth transition hoga.
+          </div>
+        </Card>
       </div>
 
       {driving && <DrivingOverlay onClose={() => setDriving(false)} />}
+      {shelf && <VinylShelf onClose={() => setShelf(false)} />}
     </div>
   );
 }

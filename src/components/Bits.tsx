@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { engine } from '../lib/audio';
+import { activeSpectrum } from '../lib/audio';
 import { Icon } from './Icon';
 import type { Track } from '../lib/api';
 
@@ -187,7 +187,7 @@ export function MiniSpectrum({ bars = 18 }: { bars?: number }) {
   useEffect(() => {
     let raf = 0;
     const loop = () => {
-      const s = engine.spectrum(bars);
+      const s = activeSpectrum(bars);
       setVals(s.map((v) => 0.12 + v));
       raf = requestAnimationFrame(loop);
     };

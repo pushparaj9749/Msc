@@ -1,5 +1,4 @@
 import { usePlayer } from '../store';
-import { engine } from '../lib/audio';
 import { Icon } from './Icon';
 import { TrackArt, fmt } from './Bits';
 
@@ -122,10 +121,7 @@ export function PlayerBar() {
             max={1}
             step={0.01}
             value={muted ? 0 : volume}
-            onChange={(e) => {
-              setVolume(Number(e.target.value));
-              engine.setVolume(Number(e.target.value));
-            }}
+            onChange={(e) => setVolume(Number(e.target.value))}
             className="w-24"
             aria-label="Volume"
           />
