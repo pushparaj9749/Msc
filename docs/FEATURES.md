@@ -1,8 +1,13 @@
 # AnkitWave 09D — Feature Spec (Living Document)
 
+> ## 🔒 SPEC FROZEN — 01 Dec 2026
+> **Sab features LOCKED hain.** Naya feature, removal, ya change sirf user ke explicit
+> "haan karo" ke baad hoga. Coding **abhi shuru nahi** — user ki baat pending hai.
+
+
 > **Project:** AnkitWave 09D — AI-free, Database-free, Zero-Cost Spatial Music Studio
 > **Type:** MSc Project (Web App / PWA)
-> **Status:** 🟡 Ideation & Feature Collection (coding not started)
+> **Status:** 🔒 Features LOCKED · coding not started (user ki baat pending)
 > **Rule:** Sab kuch ₹0 cost — koi paid API, koi database, koi login nahi.
 
 ---
@@ -307,10 +312,10 @@ Sab **₹0 cost, no DB, no paid API**, aur **default OFF** — Settings se enabl
 | 3 | 120+ Audio Preset Mega-Vault | ✅ Idea locked |
 | 4 | Screen-off audio-only + Zero-Heat GPU freeze + lock-screen controls | ✅ Idea locked |
 | 5 | Animation & Effects Vault | ✅ Idea locked |
-| 6 | 3D visualizer scenes (4+) | 🟡 Planned |
-| 7 | P2P Jam Room + QR/Link sharing | 🟡 Planned |
-| 8 | Synced lyrics + karaoke | 🟡 Planned |
-| 9 | Gesture / turntable / soundpad extras | 🟡 Planned |
+| 6 | 3D visualizer scenes (4+) | ✅ Locked |
+| 7 | P2P Jam Room + QR/Link sharing | ✅ Locked |
+| 8 | Synced lyrics + karaoke | ✅ Locked |
+| 9 | Gesture / turntable / soundpad extras | ✅ Locked |
 | 10 | C1 Focus Engine (Pomodoro) | ✅ Locked (default OFF) |
 | 11 | C2 Ambience Mixer | ✅ Locked (default OFF) |
 | 12 | C3 Slowed+Reverb / Nightcore | ✅ Locked (default OFF) |
@@ -325,4 +330,4 @@ Sab **₹0 cost, no DB, no paid API**, aur **default OFF** — Settings se enabl
 
 ---
 
-*Sab features abhi ideation stage mein hain — koi bhi decide ho ya na ho, yeh doc update hota rahega.*
+*🔒 Spec frozen. Sab features locked. Ab agla step user ke instructions pe.*
