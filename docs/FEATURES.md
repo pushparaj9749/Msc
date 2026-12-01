@@ -237,6 +237,27 @@ Pull-to-refresh vinyl • Long-press radial menu • Magnetic snap slider • Sh
 
 ---
 
+## 6.5 Candidate Ideas — Round 3 🆕 (approval pending)
+
+Naye ideas jo abhi tak final nahi hue. Sab **₹0 cost, no DB, no paid API**.
+
+| # | Idea | Kya hai | Cost |
+|---|---|---|---|
+| C1 | **Focus Engine (Pomodoro × Music)** | 25 min focus session → 5 min break, dono ke liye alag vibe/volume. Break pe soft "bell + deep breath" prompt. Streak + daily focus minutes. | Free |
+| C2 | **Ambience Mixer** | Gaane ke upar apni pasand ki aawaz mix karo — 🌧 Rain, ☕ Cafe, 🚂 Train, 🔥 Fireplace, 🌊 Ocean. Sab **Web Audio se generated** (koi audio file nahi, ~0 KB). Volume slider per layer. | Free |
+| C3 | **Slowed + Reverb / Nightcore Studio** | Ek tap mein `0.8× slowed+reverb` ya `1.2× nightcore`, sath mein **tape wobble + vinyl crackle** warmth. Insta-reel wala sound, bilkul free. | Free |
+| C4 | **Weather Sync** | Open-Meteo (free, no key) se mausam lo → baarish = lo-fi/soft, dhoop = upbeat, raat = chill. Ek toggle, permission optional. | Free |
+| C5 | **Jam Sync (multi-device)** | PeerJS/WebRTC se 2–5 phone **same gaana, same second** pe — ek host, baaki join (QR/link). Cursor sync + chat nahi, sirf music. | Free |
+| C6 | **Motion Gestures** | 📱 **Belti hui phone ko shake** karo → next song. **Face-down rakho** → pause. **Ulat kar rakho** (screen neeche) → auto next-after-end. DeviceMotion API. | Free |
+| C7 | **Decision Wheel** | "Kya sunu?" — gaane/artist/genre ka **wheel ghumao**, ek pe ruk jaye. Indecisive moments ka solution. | Free |
+| C8 | **Song Journal** | Har gaane ke saath apna note likho — *"yeh gaana 12th ke last day pe suna tha"*. Date-locked time capsule bhi. Sab localStorage. | Free |
+| C9 | **3D Vinyl Shelf** | Library ko 3D space mein **records ki shelf** ki tarah browse karo — record uthao, sleeve ghumao, needle drop. (Visualizer #13 ke roop mein bhi) | Free |
+| C10 | **Driving Mode** | Bade buttons (4 max), voice-only control, screen auto-dim, "eyes free" — car mount ke liye. Haptic skip. | Free |
+| C11 | **Gaana Recovery** | App band/refresh/crash ho jaye → **exact second** se wapas (position persist, 5 sec interval). | Free |
+| C12 | **Hidden Easter Eggs** | Konami code, logo ko 7 baar tap, "09D" type karo → secret themes/presets unlock. Fun + shareable. | Free |
+
+---
+
 ## 7. Mobile & Battery
 
 - **Screen-Off / Background Audio-Only:** `Page Visibility API` → 3D engine, animations, lyrics, timers
