@@ -123,6 +123,31 @@ isliye gaana khatam hote hi 200–400 ms me agla shuru ho jayega.
 
 ---
 
+## 2.6 Sleep Mode — "Neend Mode" ✅
+
+Raatein gaane sunte-sunte sona: phone garam na ho, battery na gaye, aur aawaz achanak band ho ke neend na
+toote. Yeh ek alag hi challenge hai, isliye dedicated module.
+
+| Feature | Behaviour |
+|---|---|
+| **Sleep Timer presets** | 15 / 30 / 45 / 60 / 90 min + custom + **"Playlist ke end tak"** |
+| **Timer ka matlab** | Yeh **ek hi countdown** hai (30 min = 30 min total). Uske andar jitne bhi gaane aayein, **auto-next chalta rahega** — timer song-change pe reset nahi hota, rukta nahi |
+| **Gentle fade-out** | Aakhri **90 second** mein volume `100% → 0%` smoothly (achanak cut nahi) |
+| **Auto-Sleep Detect** | Raat 10PM–6AM ke beech **25 min** koi interaction nahi + screen locked → khud fade-out + pause |
+| **Fade time adjustable** | 30s / 60s / 90s (user setting) |
+| **AMOLED sleep screen** | Visualizer band, screen black, bas halka sa **clock + song name** (battery ~0%) |
+| **Volume cap** | Sleep mode mein max volume limit (taaki subah kaan na dukhein) |
+| **Battery guard** | Battery **< 15%** aur charging nahi → toast + gentle fade + pause (phone dead na ho) |
+| **Headphone disconnect** | Earbuds nikal gaye → **turant pause** (privacy + neend kharab na ho) |
+| **Warm dim** | Blue light filter (screen ka color warm amber) — neend ki quality ke liye |
+| **Resume next morning** | Subah app khole → *"Kal raat yahan chhoda tha"* + resume option |
+| **Sleep streak** | Kitni raatein gaano ke saath soyi — halka stats (localStorage) |
+
+**Rule:** Sleep Mode ON hone pe 3D visualizer, animations, lyrics — sab **freeze** (Zero-Heat engine ke saath
+merge). Sirf audio chalta hai.
+
+---
+
 ## 3. Visuals
 
 ### 3.1 3D Reactive Visualizer (Three.js / WebGL)
