@@ -37,6 +37,21 @@ powershell -ExecutionPolicy Bypass -File scripts\make-keystore.ps1
 bash scripts/make-keystore.sh
 ```
 
+### Step 2b: Apna password chahiye? (optional)
+
+Default me script **khud random password** banata hai (28 chars) aur `CREDENTIALS.txt` me likh deta hai.
+Apna password chahiye to:
+
+```bash
+# macOS / Linux / Termux
+KEYSTORE_PASS="MeraPassword123" bash scripts/make-keystore.sh
+
+# Windows PowerShell
+$env:KEYSTORE_PASS="MeraPassword123"; powershell -ExecutionPolicy Bypass -File scripts\make-keystore.ps1
+```
+
+> Password **likh ke rakhna** — kho gaya to keystore kholna mushkil ho jayega.
+
 ### Step 3: Output
 Script khud hi bana dega:
 - `~/ankitwave-keys/ankitwave-release.jks` ← **asli key**

@@ -43,11 +43,19 @@ if (Test-Path $JksPath) {
 }
 
 # --- 3. strong random password ---
-$chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'.ToCharArray()
-$rnd = New-Object System.Security.Cryptography.RNGCryptoServiceProvider
-$buf = New-Object byte[] 28
-$rnd.GetBytes($buf)
-$StorePass = -join ($buf | ForEach-Object { $chars[$_ % $chars.Length] })
+# Apna password chahiye to:
+#   $env:KEYSTORE_PASS="mera_password"; .\scripts\make-keystore.ps1
+if ($env:KEYSTORE_PASS) {
+    $StorePass = $env:KEYSTORE_PASS
+    Write-Host "Tumhara diya hua password use ho raha hai." -ForegroundColor Cyan
+} else {
+    $chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'.ToCharArray()
+    $rnd = New-Object System.Security.Cryptography.RNGCryptoServiceProvider
+    $buf = New-Object byte[] 28
+    $rnd.GetBytes($buf)
+    $StorePass = -join ($buf | ForEach-Object { $chars[$_ % $chars.Length] })
+    Write-Host "Password khud generate kiya (28 chars) - CREDENTIALS.txt me milega." -ForegroundColor Cyan
+}
 $KeyPass = $StorePass
 
 # --- 4. generate ---

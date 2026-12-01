@@ -43,7 +43,16 @@ fi
 
 # --- 3. strong random password ---------------------------------------
 gen_pass() { LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom 2>/dev/null | head -c 28 || true; }
-STORE_PASS="$(gen_pass)"
+
+# Apna password chahiye to:
+#   KEYSTORE_PASS="mera_password" bash scripts/make-keystore.sh
+if [ -n "${KEYSTORE_PASS:-}" ]; then
+  STORE_PASS="$KEYSTORE_PASS"
+  echo "🔑  Tumhara diya hua password use ho raha hai."
+else
+  STORE_PASS="$(gen_pass)"
+  echo "🎲  Password khud generate kiya (28 chars) — CREDENTIALS.txt me milega."
+fi
 KEY_PASS="$STORE_PASS"
 
 # --- 4. generate ------------------------------------------------------
