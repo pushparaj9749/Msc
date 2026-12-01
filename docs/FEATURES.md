@@ -334,4 +334,4 @@ Sab **₹0 cost, no DB, no paid API**, aur **default OFF** — Settings se enabl
 
 ---
 
-*Spec frozen 01 Dec 2026 · implementation v0.1.1 — every locked feature is now built.*
+*Spec frozen 01 Dec 2026 · implementation v0.1.2 shipped — every locked feature is built and a signed APK is published on GitHub Releases.*
