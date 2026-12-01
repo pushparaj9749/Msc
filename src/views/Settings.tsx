@@ -12,15 +12,25 @@ export function Settings() {
   const [mode, setMode] = useState<'studio' | 'safe'>(() => activeDeck().mode);
 
   const list = useMemo(() => (cat === 'All' ? FEATURES : FEATURES.filter((f) => f.cat === cat)), [cat]);
+  const [storageKb] = useState(() => {
+    try {
+      return Math.max(1, Math.round((localStorage.getItem('ankitwave-09d')?.length ?? 0) / 1024));
+    } catch {
+      return 0;
+    }
+  });
   const onCount = FEATURES.filter((f) => features[f.id]).length;
 
   return (
     <div className="space-y-5 pb-6">
-      <div>
-        <h1 className="title-xl text-2xl">Settings</h1>
-        <p className="mt-1 text-[12.5px] text-muted">
-          Sab kuch default off hai. Jo chahiye, wahi on karo — UI sirf utna hi dikhega.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h1 className="title-xl text-2xl">Settings</h1>
+          <p className="mt-1 text-[12.5px] text-muted">
+            Sab kuch default off hai. Jo chahiye, wahi on karo — UI sirf utna hi dikhega.
+          </p>
+        </div>
+        <span className="chip !border-accent/40 !text-accent">{onCount} features on</span>
       </div>
 
       {/* Feature Lab */}
@@ -133,6 +143,24 @@ export function Settings() {
           </div>
           <button className="btn px-3 py-1.5 text-[12px]" onClick={() => setView('library')}>
             Open
+          </button>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 px-4 py-3">
+          <div>
+            <div className="text-[13px] font-medium">Local data</div>
+            <div className="text-[11.5px] text-muted">{storageKb} KB on this device · nothing leaves it</div>
+          </div>
+          <button
+            className="btn px-3 py-1.5 text-[12px] !border-red-400/40 !text-red-300"
+            onClick={() => {
+              if (confirm('Sab data (settings, favourites, notes) delete ho jayega. Pakka?')) {
+                localStorage.removeItem('ankitwave-09d');
+                location.reload();
+              }
+            }}
+          >
+            Reset
           </button>
         </div>
       </div>

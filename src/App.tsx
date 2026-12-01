@@ -3,6 +3,7 @@ import { usePlayer, startTicker, type View } from './store';
 import { activeDeck, setAllVolumes } from './lib/audio';
 import { Icon } from './components/Icon';
 import { PlayerBar } from './components/PlayerBar';
+import { TrackArt } from './components/Bits';
 import { Splash } from './components/Splash';
 import { Home } from './views/Home';
 import { NowPlaying } from './views/NowPlaying';
@@ -12,12 +13,11 @@ import { Settings } from './views/Settings';
 import { Themes } from './views/Themes';
 import { Presets } from './views/Presets';
 
-const NAV: Array<{ id: View; label: string; icon: string }> = [
-  { id: 'home', label: 'Discover', icon: 'home' },
-  { id: 'player', label: 'Now Playing', icon: 'disc' },
-  { id: 'library', label: 'Library', icon: 'library' },
-  { id: 'tools', label: 'Toolbox', icon: 'tools' },
-  { id: 'settings', label: 'Settings', icon: 'settings' },
+const NAV: Array<{ id: View; label: string; icon: string; hint: string }> = [
+  { id: 'home', label: 'Discover', icon: 'home', hint: 'Search & explore' },
+  { id: 'library', label: 'Library', icon: 'library', hint: 'History, favourites, notes' },
+  { id: 'tools', label: 'Toolbox', icon: 'tools', hint: 'Sleep, focus, ambience…' },
+  { id: 'settings', label: 'Settings', icon: 'settings', hint: 'Feature Lab & sound' },
 ];
 
 export default function App() {
@@ -131,6 +131,20 @@ export default function App() {
         </button>
 
         <nav className="space-y-1">
+          <button
+            onClick={() => setView('player')}
+            className={`mb-2 flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] transition-colors ${
+              view === 'player'
+                ? 'bg-accent/15 font-semibold text-accent'
+                : 'text-ink hover:bg-white/5'
+            }`}
+            style={view === 'player' ? undefined : { background: 'var(--accent-weak)', border: '1px solid var(--accent-soft)' }}
+          >
+            <Icon name="disc" size={17} />
+            Player
+            {current && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-accent" />}
+          </button>
+
           {NAV.map((n) => (
             <button
               key={n.id}
@@ -211,22 +225,75 @@ export default function App() {
 
         <PlayerBar />
 
-        {/* mobile nav */}
-        <nav className="flex items-center justify-around border-t border-line/60 bg-panel/80 px-1 py-1.5 pb-[max(6px,env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden">
-          {NAV.map((n) => (
-            <button
-              key={n.id}
-              onClick={() => setView(n.id)}
-              className={`flex flex-1 flex-col items-center gap-0.5 rounded-lg py-1.5 text-[9.5px] ${
-                view === n.id ? 'text-accent' : 'text-muted'
-              }`}
+        {/* mobile nav: 2 tabs · player · 2 tabs */}
+        <nav className="relative flex items-end justify-around border-t border-line/60 bg-panel/90 px-1 pb-[max(6px,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-xl lg:hidden">
+          {NAV.slice(0, 2).map((n) => (
+            <NavTab key={n.id} active={view === n.id} onClick={() => setView(n.id)} icon={n.icon} label={n.label} />
+          ))}
+
+          <button
+            onClick={() => setView('player')}
+            aria-label="Open player"
+            className="relative -mt-2 flex shrink-0 flex-col items-center gap-0.5 pb-0.5 transition-transform active:scale-95"
+          >
+            <span
+              className="grid h-12 w-12 place-items-center rounded-full text-black"
+              style={{
+                background: 'linear-gradient(140deg, var(--accent), var(--accent-2))',
+                boxShadow: '0 8px 24px -8px var(--accent)',
+                outline: view === 'player' ? '2px solid var(--accent)' : 'none',
+                outlineOffset: 2,
+              }}
             >
-              <Icon name={n.icon} size={18} />
-              {n.label.split(' ')[0]}
-            </button>
+              {current ? (
+                <span className="grid h-10 w-10 place-items-center overflow-hidden rounded-full">
+                  <TrackArt track={current} size={40} live={playing} />
+                </span>
+              ) : (
+                <Icon name="play" size={20} />
+              )}
+            </span>
+            <span
+              className="text-[9.5px] font-medium"
+              style={{ color: view === 'player' ? 'var(--accent)' : 'var(--muted)' }}
+            >
+              Player
+            </span>
+          </button>
+
+          {NAV.slice(2).map((n) => (
+            <NavTab key={n.id} active={view === n.id} onClick={() => setView(n.id)} icon={n.icon} label={n.label} />
           ))}
         </nav>
       </div>
     </div>
+  );
+}
+
+function NavTab({
+  active,
+  onClick,
+  icon,
+  label,
+}: {
+  active: boolean;
+  onClick: () => void;
+  icon: string;
+  label: string;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className="flex flex-1 flex-col items-center gap-0.5 rounded-lg py-1 text-[9.5px] transition-colors"
+      style={{ color: active ? 'var(--accent)' : 'var(--muted)' }}
+    >
+      <span
+        className="grid h-7 w-9 place-items-center rounded-lg transition-colors"
+        style={{ background: active ? 'var(--accent-soft)' : 'transparent' }}
+      >
+        <Icon name={icon} size={17} />
+      </span>
+      {label}
+    </button>
   );
 }

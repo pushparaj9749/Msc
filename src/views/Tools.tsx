@@ -507,8 +507,13 @@ export function Tools() {
 
   return (
     <div className="space-y-4 pb-4">
-      <div className="flex items-end justify-between">
-        <h1 className="title-xl text-2xl">Toolbox</h1>
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h1 className="title-xl text-2xl">Toolbox</h1>
+          <p className="mt-0.5 text-[12px] text-muted">
+            Jo off hai wo yahan locked dikhega — enable karke wahi tool khulega.
+          </p>
+        </div>
         <button className="btn text-[12px]" onClick={() => setView('settings')}>
           <Icon name="sliders" size={14} /> Feature Lab
         </button>

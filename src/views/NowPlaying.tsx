@@ -80,7 +80,7 @@ export function NowPlaying() {
   return (
     <div className="flex h-full flex-col gap-4 lg:flex-row">
       {/* ── left: art / visualizer ── */}
-      <div className="relative flex min-h-[280px] flex-1 flex-col overflow-hidden rounded-3xl border border-line/70 bg-black/40">
+      <div className="relative flex min-h-[360px] flex-1 flex-col overflow-hidden rounded-3xl border border-line/70 bg-black/40 lg:min-h-[520px]">
         {features.visualizer ? (
           <>
             <Visualizer scene={scene} className="absolute inset-0" />
