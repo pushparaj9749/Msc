@@ -59,22 +59,13 @@ jobs:
           set -o pipefail
           ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
 
-      - name: Expose build log on failure
-        if: failure()
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Collect APK
         run: |
-          if [ -f android/build.log ]; then
-            { head -n 60 android/build.log; echo '...'; tail -n 60 android/build.log; } > /tmp/log.txt
-          else
-            echo "no gradle log" > /tmp/log.txt
-          fi
-          gh issue create --title "CI log ${{ github.run_number }}" --body-file /tmp/log.txt || true
-
-      - name: Rename + verify
-        run: |
+          ls -R android/app/build/outputs/apk || true
+          SRC=$(find android/app/build/outputs/apk -name "*.apk" | head -1)
+          if [ -z "$SRC" ]; then echo "::error::No APK was produced"; exit 1; fi
+          echo "APK: $SRC"
           mkdir -p out
-          SRC=android/app/build/outputs/apk/release/app-release.apk
           NAME="AnkitWave-09D-${GITHUB_REF_NAME:-build${{ github.run_number }}}.apk"
           cp "$SRC" "out/$NAME"
           # print the signing certificate so the fingerprint can be checked
@@ -99,3 +90,22 @@ jobs:
         with:
           files: out/*.apk
           generate_release_notes: true
+
+      - name: Expose diagnostics on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          {
+            echo "### steps"
+            echo '```'
+            ls -R android/app/build/outputs 2>/dev/null | head -40 || true
+            echo '```'
+            echo "### gradle log"
+            echo '```'
+            if [ -f android/build.log ]; then
+              { head -n 40 android/build.log; echo '...'; tail -n 50 android/build.log; }
+            else echo "no build.log"; fi
+            echo '```'
+          } > /tmp/log.txt
+          gh issue create --title "CI diagnostics ${{ github.run_number }}" --body-file /tmp/log.txt || true
