@@ -80,16 +80,28 @@ function makeTheme(
   family: string,
   darkMode = true,
 ): Theme {
-  const accent = hsl(hue, sat, light);
-  const accent2 = hsl((hue + 18) % 360, Math.min(100, sat + 6), Math.max(24, light - 16));
   const base = darkMode ? 6 : 96;
+  const surfaceHex = hsl(hue, 9, base);
+
+  // Accents must stay readable on the canvas: lighten until we clear ~3.6:1.
+  let accentLight = Math.max(52, light);
+  let accent = hsl(hue, sat, accentLight);
+  for (let l = accentLight; l <= 86; l += 2) {
+    const candidate = hsl(hue, sat, l);
+    if (contrast(candidate, surfaceHex) >= 3.6) {
+      accent = candidate;
+      accentLight = l;
+      break;
+    }
+  }
+  const accent2 = hsl((hue + 18) % 360, Math.min(100, sat + 6), Math.max(30, accentLight - 16));
   return {
     id,
     name,
     family,
     accent,
     accent2,
-    surface: hsl(hue, 9, base),
+    surface: surfaceHex,
     panel: hsl(hue, 12, darkMode ? 10 : 90),
     line: hsl(hue, 10, darkMode ? 20 : 82),
     ink: hsl(hue, 12, darkMode ? 96 : 10),
@@ -142,6 +154,21 @@ function rgb(hex: string): string {
 }
 
 const rgba = (hex: string, a: number) => `rgba(${rgb(hex)},${a})`;
+
+function relLum(hex: string): number {
+  const [r, g, b] = rgb(hex).split(',').map((v) => {
+    const s = Number(v) / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** WCAG contrast between two #rrggbb colours. */
+export function contrast(a: string, b: string): number {
+  const l1 = relLum(a);
+  const l2 = relLum(b);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
 
 /**
  * Writes every token the UI needs as a plain value — no color-mix() —
