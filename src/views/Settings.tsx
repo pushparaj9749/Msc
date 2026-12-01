@@ -7,7 +7,7 @@ import { setAllModes, activeDeck } from '../lib/audio';
 const CATS = ['Audio', 'Visual', 'Tools', 'Play'] as const;
 
 export function Settings() {
-  const { features, toggleFeature, setView, theme, preset, volume, setVolume, playbackMode, setPlaybackMode } = usePlayer();
+  const { features, toggleFeature, setView, theme, preset, presetIntensity, volume, setVolume, playbackMode, setPlaybackMode } = usePlayer();
   const [cat, setCat] = useState<(typeof CATS)[number] | 'All'>('All');
   const [mode, setMode] = useState<'studio' | 'safe'>(() => activeDeck().mode);
 
@@ -95,7 +95,9 @@ export function Settings() {
           </div>
           <div className="min-w-0 flex-1">
             <div className="text-[13px] font-semibold">Audio preset</div>
-            <div className="truncate text-[11.5px] text-muted">{preset.name}</div>
+            <div className="truncate text-[11.5px] text-muted">
+              {preset.name} · strength {Math.round(presetIntensity * 100)}%
+            </div>
           </div>
           <Icon name="chevronRight" size={16} className="text-muted" />
         </button>

@@ -9,6 +9,7 @@ import {
   bothDecks,
   setAllVolumes,
   setAllModes,
+  setAllPresets,
 } from './lib/audio';
 import { NEUTRAL, byId as presetById, type Preset } from './lib/presets';
 import { THEMES, applyTheme, type Theme } from './lib/themes';
@@ -50,7 +51,7 @@ export type FeatureMeta = {
 export const FEATURES: FeatureMeta[] = [
   { id: 'visualizer', name: '3D Visualizer', desc: '12 audio-reactive WebGL scenes, auto-rotating.', icon: 'cube', cat: 'Visual', hot: true },
   { id: 'themes', name: 'Theme Gallery', desc: '100+ hand-tuned colour systems for UI + 3D.', icon: 'palette', cat: 'Visual' },
-  { id: 'presets', name: 'Audio Preset Vault', desc: '120 DSP presets — 8D orbit, lo-fi, cathedral…', icon: 'sliders', cat: 'Audio', hot: true },
+  { id: 'presets', name: 'Audio Preset Vault', desc: '64 hand-tuned DSP presets — 8D orbit, tape, cathedral…', icon: 'sliders', cat: 'Audio', hot: true },
   { id: 'lyrics', name: 'Synced Lyrics', desc: 'Line-by-line glow via lrclib (no key).', icon: 'text', cat: 'Audio' },
   { id: 'sleep', name: 'Sleep Mode', desc: 'Timer + 90s fade-out + AMOLED blackout.', icon: 'moon', cat: 'Tools' },
   { id: 'pomodoro', name: 'Focus Engine', desc: '25/5 Pomodoro with session playlists.', icon: 'timer', cat: 'Tools' },
@@ -86,7 +87,19 @@ type PlayerState = {
   presetId: string;
   preset: Preset;
   presetPulse: number;
+  /** 0…1.6 — how hard the preset hits. */
+  presetIntensity: number;
+  /** per-preset tweaks the user made in the Fine-tune panel. */
+  presetTune: Partial<Preset>;
+  tuned: boolean;
   setPreset: (id: string) => void;
+  setPresetIntensity: (v: number) => void;
+  tunePreset: <K extends keyof Preset>(key: K, value: Preset[K]) => void;
+  resetTune: () => void;
+  /** hold-to-compare: true routes raw audio around the DSP. */
+  abCompare: (on: boolean) => void;
+  /** try to move the current track from the embed onto a direct stream */
+  tryDsp: () => Promise<void>;
 
   queue: Track[];
   index: number;
@@ -166,13 +179,52 @@ export const usePlayer = create<PlayerState>()(
       presetId: NEUTRAL.id,
       preset: NEUTRAL,
       presetPulse: 0,
+      presetIntensity: 1,
+      presetTune: {},
+      tuned: false,
       setPreset: (id) => {
         const p = presetById(id);
         // a preset tap is a user gesture — make sure the graph exists first
         if (!activeDeck().ctx) void get().unlock();
-        bothDecks().forEach((d) => d.apply(p));
+        setAllPresets(p, get().presetIntensity);
         if (get().backend === 'yt') youtube.setRate(p.rate);
-        set({ presetId: p.id, preset: p, presetPulse: Date.now() });
+        set({ presetId: p.id, preset: p, presetPulse: Date.now(), presetTune: {}, tuned: false });
+      },
+      setPresetIntensity: (v) => {
+        const k = Math.max(0, Math.min(1.6, v));
+        setAllPresets(get().preset, k);
+        set({ presetIntensity: k });
+      },
+      tunePreset: (key, value) => {
+        const base = presetById(get().presetId);
+        const presetTune = { ...get().presetTune, [key]: value };
+        const preset = { ...base, ...presetTune };
+        if (!activeDeck().ctx) void get().unlock();
+        setAllPresets(preset, get().presetIntensity);
+        if (get().backend === 'yt' && key === 'rate') youtube.setRate(preset.rate);
+        set({ preset, presetTune, tuned: true });
+      },
+      abCompare: (on) => setAllModes(on ? 'safe' : 'studio'),
+      tryDsp: async () => {
+        const s = get();
+        if (!s.current) return;
+        set({ loading: true, error: null });
+        try {
+          // warms the stream cache; playIndex then hits it instantly
+          await resolveAudio(s.current.id);
+          await get().playIndex(s.index);
+          set({ loading: false });
+        } catch {
+          set({
+            loading: false,
+            error: 'Direct stream nahi mila — abhi embed chalega, usme sirf speed preset lagti hai.',
+          });
+        }
+      },
+      resetTune: () => {
+        const base = presetById(get().presetId);
+        setAllPresets(base, get().presetIntensity);
+        set({ preset: base, presetTune: {}, tuned: false, presetPulse: Date.now() });
       },
 
       queue: [],
@@ -240,7 +292,7 @@ export const usePlayer = create<PlayerState>()(
           const url = await resolveAudio(track.id);
           await d.load(url);
           d.setMode('studio');
-          d.apply(get().preset);
+          d.apply(get().preset, get().presetIntensity);
           await d.play();
           youtube.stop();
           set({ playing: true, loading: false, backend: 'audio' });
@@ -316,7 +368,7 @@ export const usePlayer = create<PlayerState>()(
         setAllVolumes(get().volume);
         setAllModes('studio');
         // presets chosen before the graph existed must be applied now
-        bothDecks().forEach((d) => d.apply(get().preset));
+        setAllPresets(get().preset, get().presetIntensity);
         set({ unlocked: true });
       },
 
@@ -437,6 +489,7 @@ export const usePlayer = create<PlayerState>()(
         themeId: s.themeId,
         playbackMode: s.playbackMode,
         presetId: s.presetId,
+        presetIntensity: s.presetIntensity,
         volume: s.volume,
         favorites: s.favorites,
         history: s.history.slice(0, 30),
@@ -481,7 +534,7 @@ function maybeCrossfade() {
       const url = await resolveAudio(nextTrack.id);
       await to.load(url);
       to.setMode('studio');
-      to.apply(usePlayer.getState().preset);
+      to.apply(usePlayer.getState().preset, usePlayer.getState().presetIntensity);
       to.setVolume(0);
       await to.play();
 

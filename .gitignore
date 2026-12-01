@@ -33,3 +33,6 @@ Thumbs.db
 .idea/
 *.log
 android/app/src/main/assets/public
+
+# typescript incremental build cache
+tsconfig.tsbuildinfo

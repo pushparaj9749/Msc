@@ -17,6 +17,10 @@ const PIPED = [
   'https://api.piped.private.coffee',
   'https://pipedapi.drgns.space',
   'https://pipedapi.leptons.xyz',
+  'https://piped-api.lunar.icu',
+  'https://pipedapi.nezumi.party',
+  'https://api.piped.privacydev.net',
+  'https://pipedapi.orangenet.cc',
 ];
 
 const INVIDIOUS = [
@@ -26,6 +30,11 @@ const INVIDIOUS = [
   'https://inv.tux.pizza',
   'https://invidious.f5.si',
   'https://iv.melmac.space',
+  'https://invidious.privacyredirect.com',
+  'https://invidious.jing.rocks',
+  'https://iv.datura.network',
+  'https://inv.us.projectsegfau.lt',
+  'https://invidious.dhusch.de',
 ];
 
 /** Resolve with the first promise that succeeds; reject when all fail. */
@@ -186,6 +195,42 @@ export async function resolveMeta(id: string): Promise<Track> {
 
 const streamCache = new Map<string, { url: string; exp: number }>();
 
+/**
+ * A URL only helps us if our Web Audio graph may read it. We probe with a
+ * 1-byte range request: a CORS-clean answer means the analyser and every DSP
+ * preset will work, while a CORS failure means the stream would play through
+ * the graph "silently" — so we skip it and let another mirror win the race.
+ */
+async function playable(url: string): Promise<string> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 4500);
+  try {
+    const res = await fetch(url, {
+      signal: ctrl.signal,
+      headers: { Range: 'bytes=0-1' },
+      mode: 'cors',
+      credentials: 'omit',
+    });
+    if (!res.ok && res.status !== 206) throw new Error('bad status');
+    return url;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Try candidates in order; the first CORS-clean one wins. */
+async function firstPlayable(urls: string[]): Promise<string> {
+  let last: unknown;
+  for (const u of urls) {
+    try {
+      return await playable(u);
+    } catch (e) {
+      last = e;
+    }
+  }
+  throw last instanceof Error ? last : new Error('unplayable');
+}
+
 /** Resolve a playable audio URL (direct stream so Web Audio can process it). */
 export async function resolveAudio(id: string): Promise<string> {
   const hit = streamCache.get(id);
@@ -193,38 +238,36 @@ export async function resolveAudio(id: string): Promise<string> {
 
   const fromPiped = (base: string) => async (): Promise<string> => {
     const d = await getJSON(`${base}/streams/${id}`, 6500);
-    const streams = (d?.audioStreams ?? []) as any[];
-    const best = streams
-      .filter((s) => s.url)
-      .sort((a, b) => Number(b.bitrate ?? 0) - Number(a.bitrate ?? 0))[0];
-    if (!best?.url) throw new Error('no audio');
-    return best.url as string;
+    const ranked = ((d?.audioStreams ?? []) as any[])
+      .filter((x) => x.url)
+      .sort((a, b) => Number(b.bitrate ?? 0) - Number(a.bitrate ?? 0))
+      .map((x) => x.url as string);
+    if (!ranked.length) throw new Error('no audio');
+    return await firstPlayable(ranked.slice(0, 3));
   };
 
   const fromInvidious = (base: string) => async (): Promise<string> => {
     const d = await getJSON(`${base}/api/v1/videos/${id}?fields=adaptiveFormats,formatStreams`, 6500);
     const formats = [...(d?.adaptiveFormats ?? []), ...(d?.formatStreams ?? [])] as any[];
-    const audio = formats
+    const ranked = formats
       .filter((f) => f.url && String(f.type ?? '').startsWith('audio'))
-      .sort((a, b) => Number(b.bitrate ?? 0) - Number(a.bitrate ?? 0))[0];
-    if (!audio?.url) throw new Error('no audio');
-    return audio.url as string;
+      .sort((a, b) => Number(b.bitrate ?? 0) - Number(a.bitrate ?? 0))
+      .map((f) => f.url as string);
+    if (!ranked.length) throw new Error('no audio');
+    return await firstPlayable(ranked.slice(0, 3));
   };
 
   /**
    * Invidious' `local=true` endpoint proxies the audio through the instance,
-   * which means CORS headers are present → Web Audio can process it.
-   * We validate with a 1-byte range request so a dead mirror can't win the race.
+   * so the response carries CORS headers → Web Audio can process it. Two
+   * itags because some instances only keep one of them alive.
    */
-  const fromProxy = (base: string) => async (): Promise<string> => {
-    const url = `${base}/latest_version?id=${id}&itag=140&local=true`;
+  const fromProxy = (base: string, itag = 140) => async (): Promise<string> => {
+    const url = `${base}/latest_version?id=${id}&itag=${itag}&local=true`;
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 6000);
     try {
-      const res = await fetch(url, {
-        signal: ctrl.signal,
-        headers: { Range: 'bytes=0-1' },
-      });
+      const res = await fetch(url, { signal: ctrl.signal, headers: { Range: 'bytes=0-1' } });
       if (!res.ok) throw new Error('proxy rejected');
       return url;
     } finally {
@@ -233,9 +276,10 @@ export async function resolveAudio(id: string): Promise<string> {
   };
 
   const tasks = [
+    ...INVIDIOUS.map((b) => fromProxy(b, 140)),
+    ...INVIDIOUS.map((b) => fromProxy(b, 251)),
     ...PIPED.map(fromPiped),
     ...INVIDIOUS.map(fromInvidious),
-    ...INVIDIOUS.map(fromProxy),
   ].map((f) => f());
   try {
     const url = await firstSuccess(tasks);

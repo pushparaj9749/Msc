@@ -3,7 +3,9 @@ import { usePlayer } from '../store';
 import { Icon } from '../components/Icon';
 import { TrackArt, fmt } from '../components/Bits';
 import { SCENES, Visualizer } from '../components/Visualizer';
-import { PRESETS } from '../lib/presets';
+import { PRESETS, TAG_LABELS, type PresetTag } from '../lib/presets';
+import { PresetHero, PresetPills, TunePanel } from '../components/PresetUI';
+import { tap } from '../lib/native';
 import { activeDeck } from '../lib/audio';
 import { youtube } from '../lib/youtube';
 
@@ -46,6 +48,7 @@ export function NowPlaying() {
   } = usePlayer();
 
   const [sheet, setSheet] = useState<SheetId>(null);
+  const [tune, setTune] = useState(false);
   const [scene, setScene] = useState<string>(() => localStorage.getItem('aw-scene') ?? 'orb');
   const [note, setNote] = useState('');
   const [toast, setToast] = useState<string | null>(null);
@@ -142,8 +145,15 @@ export function NowPlaying() {
         {/* track meta over the stage */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 px-5 pb-5">
           <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
-            <span className="chip !py-0.5 !border-white/15 !text-[9px]">{activePreset?.tag ?? 'clean'}</span>
+            {activePreset && activePreset.id !== 'neutral' && (
+              <span className="chip !py-0.5 !border-accent/40 !text-[9px] !text-accent">
+                fx · {activePreset.name.length > 20 ? `${activePreset.name.slice(0, 20)}…` : activePreset.name}
+              </span>
+            )}
             {activePreset?.orbit ? <span className="chip !py-0.5 !border-white/15 !text-[9px]">8D</span> : null}
+            {activePreset && activePreset.rate !== 1 ? (
+              <span className="chip !py-0.5 !border-white/15 !text-[9px]">{Math.round(activePreset.rate * 100)}%</span>
+            ) : null}
             {backend === 'yt' && (
               <span className="chip !py-0.5 !border-amber-400/40 !text-[9px] !text-amber-300">Embed · DSP off</span>
             )}
@@ -200,9 +210,24 @@ export function NowPlaying() {
         <button className="btn-ghost" onClick={() => void next()} aria-label="Next">
           <Icon name="next" size={26} />
         </button>
-        <button className="btn-ghost" onClick={() => setSheet('preset')} aria-label="Preset">
-          {/* hand-drawn sliders mark = "tune the sound" */}
-          <Icon name="sliders" size={21} />
+        <button
+          onClick={() => {
+            tap();
+            setSheet('preset');
+          }}
+          aria-label="Preset"
+          className={`relative grid h-11 w-11 place-items-center rounded-full border transition-colors ${
+            activePreset && activePreset.id !== 'neutral'
+              ? 'border-accent/60 bg-accent/12 text-accent'
+              : 'border-line text-muted'
+          }`}
+        >
+          <Icon name="sliders" size={19} />
+          {activePreset && activePreset.id !== 'neutral' && (
+            <span className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 rounded-full bg-[var(--surface)] px-1 text-[8px] uppercase tracking-wide text-accent">
+              fx
+            </span>
+          )}
         </button>
       </div>
 
@@ -323,49 +348,61 @@ export function NowPlaying() {
 
               {sheet === 'preset' && (
                 <div className="space-y-3">
-                  {backend === 'yt' && (
-                    <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-[11.5px] leading-relaxed text-amber-300">
-                      Yeh track YouTube embed se chal raha hai — heavy DSP (8D/EQ/reverb) sirf direct stream pe
-                      lagta hai. Yahan speed (slowed/nightcore) apply hoti hai.
+                  <PresetHero compact />
+
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between">
+                      <span className="text-[10px] uppercase tracking-[0.16em] text-muted">09D signature</span>
+                      <button className="text-[10.5px] text-accent" onClick={() => setView('presets')}>
+                        vault kholo
+                      </button>
+                    </div>
+                    <PresetPills
+                      list={PRESETS.filter((p) => p.signature)}
+                      onPick={(id) => {
+                        tap();
+                        setPreset(id);
+                      }}
+                    />
+                  </div>
+
+                  {(Object.keys(TAG_LABELS) as PresetTag[])
+                    .filter((t) => ['vibe', 'spatial', 'bass'].includes(t))
+                    .map((t) => (
+                      <div key={t}>
+                        <div className="mb-1.5 text-[10px] uppercase tracking-[0.16em] text-muted">
+                          {TAG_LABELS[t]}
+                        </div>
+                        <PresetPills
+                          list={PRESETS.filter((p) => p.tag === t)}
+                          onPick={(id) => {
+                            tap();
+                            setPreset(id);
+                          }}
+                        />
+                      </div>
+                    ))}
+
+                  <button
+                    onClick={() => setTune((v) => !v)}
+                    className="flex w-full items-center justify-between rounded-xl border border-line px-3 py-2.5 text-left"
+                  >
+                    <span className="flex items-center gap-2 text-[12px]">
+                      <Icon name="sliders" size={14} className="text-accent" />
+                      Fine-tune — apna sound banao
+                    </span>
+                    <Icon name={tune ? 'chevronDown' : 'chevronRight'} size={14} className="text-muted" />
+                  </button>
+                  {tune && (
+                    <div className="rounded-xl border border-line/70 bg-panel/40 p-3">
+                      <TunePanel />
                     </div>
                   )}
-                  <div>
-                    <div className="mb-1.5 text-[10px] uppercase tracking-[0.16em] text-muted">Signature</div>
-                    <div className="grid grid-cols-2 gap-2">
-                      {PRESETS.filter((p) => p.signature).map((p) => (
-                        <button
-                          key={p.id}
-                          onClick={() => setPreset(p.id)}
-                          className={`rounded-xl border px-3 py-2.5 text-left text-[12px] transition-colors ${
-                            presetId === p.id ? 'border-accent bg-accent/10 text-accent' : 'border-line text-muted hover:text-ink'
-                          }`}
-                        >
-                          {p.name}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="mb-1.5 text-[10px] uppercase tracking-[0.16em] text-muted">Quick picks</div>
-                    <div className="grid grid-cols-2 gap-2">
-                      {PRESETS.filter((p) => !p.signature && ['vibe', 'spatial', 'room', 'low'].includes(p.tag))
-                        .slice(0, 10)
-                        .map((p) => (
-                          <button
-                            key={p.id}
-                            onClick={() => setPreset(p.id)}
-                            className={`rounded-xl border px-3 py-2.5 text-left text-[12px] transition-colors ${
-                              presetId === p.id ? 'border-accent bg-accent/10 text-accent' : 'border-line text-muted hover:text-ink'
-                            }`}
-                          >
-                            {p.name}
-                          </button>
-                        ))}
-                    </div>
-                  </div>
+
                   <button className="btn w-full" onClick={() => setView('presets')}>
-                    Saare {PRESETS.length} presets dekho <Icon name="chevronRight" size={14} />
+                    Poora vault — {PRESETS.length} presets <Icon name="chevronRight" size={14} />
                   </button>
+
                   <div className="flex items-center gap-2 rounded-xl border border-line px-3 py-2">
                     <Icon name="volume" size={15} className="text-muted" />
                     <input
