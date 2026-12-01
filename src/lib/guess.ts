@@ -88,6 +88,30 @@ export function tokenScore(a: string, b: string): number {
   return total / ta.length;
 }
 
+/**
+ * Coverage: how much of the *answer* is present in the guess.
+ * Lets people type "kesariya arijit singh" without being marked wrong.
+ */
+export function coverage(guess: string, answer: string): number {
+  const tg = normalize(guess).split(' ').filter(Boolean);
+  const ta = normalize(answer).split(' ').filter(Boolean);
+  if (!tg.length || !ta.length) return 0;
+  let total = 0;
+  for (const t of ta) {
+    let best = 0;
+    for (const g of tg) {
+      best = Math.max(
+        best,
+        sim(t, g),
+        phonetic(t) === phonetic(g) ? 1 : 0,
+        g.startsWith(t) && t.length >= 3 ? 0.92 : 0,
+      );
+    }
+    total += best;
+  }
+  return total / ta.length;
+}
+
 export type Verdict = {
   ok: boolean;
   closeness: 'exact' | 'close' | 'retry' | 'wrong';
@@ -112,7 +136,13 @@ export function judge(guess: string, title: string, aliases: string[] = []): Ver
 
     if (n2.includes(n1) && n1.length >= Math.min(6, n2.length * 0.5)) best = Math.max(best, 0.95);
 
-    best = Math.max(best, sim(n1, n2), tokenScore(guess, c), p1 && p2 ? sim(p1, p2) : 0);
+    best = Math.max(
+      best,
+      sim(n1, n2),
+      tokenScore(guess, c),
+      coverage(guess, c) * 0.96,
+      p1 && p2 ? sim(p1, p2) : 0,
+    );
   }
 
   if (best >= 0.82)

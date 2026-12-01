@@ -196,7 +196,10 @@ export class AudioEngine {
   }
 
   setVolume(v: number) {
-    this.volumeNode.gain.setTargetAtTime(v * v, this.ctx?.currentTime ?? 0, 0.05);
+    // deck may not have been initialised yet (it only wakes up for a crossfade)
+    if (!this.ctx || !this.volumeNode) return;
+    const clamped = Math.max(0, Math.min(1, v));
+    this.volumeNode.gain.setTargetAtTime(clamped * clamped, this.ctx.currentTime, 0.05);
   }
 
   async load(url: string) {
