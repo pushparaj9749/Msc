@@ -82,9 +82,9 @@ function makeTheme(
     accent2,
     surface: hsl(hue, 12, base),
     panel: hsl(hue, 14, darkMode ? 11 : 90),
-    line: hsl(hue, 12, darkMode ? 19 : 82),
-    ink: hsl(hue, 14, darkMode ? 93 : 10),
-    muted: hsl(hue, 10, darkMode ? 54 : 46),
+    line: hsl(hue, 12, darkMode ? 22 : 82),
+    ink: hsl(hue, 14, darkMode ? 96 : 10),
+    muted: hsl(hue, 10, darkMode ? 64 : 42),
   };
 }
 
@@ -113,6 +113,20 @@ export const THEMES: Theme[] = (() => {
 
 export const THEME_FAMILIES = ['All', 'Signature', 'Cosmic', 'Warm', 'Nature', 'Chrome', 'Soft'];
 
+/** hex → "r,g,b" (works with both #abc and #aabbcc) */
+function rgb(hex: string): string {
+  let h = hex.replace('#', '').trim();
+  if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+  const n = parseInt(h, 16);
+  return `${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`;
+}
+
+const rgba = (hex: string, a: number) => `rgba(${rgb(hex)},${a})`;
+
+/**
+ * Writes every token the UI needs as a plain value — no color-mix() —
+ * so old Android WebViews render identically to desktop Chrome.
+ */
 export function applyTheme(t: Theme) {
   const r = document.documentElement.style;
   r.setProperty('--accent', t.accent);
@@ -122,6 +136,17 @@ export function applyTheme(t: Theme) {
   r.setProperty('--line', t.line);
   r.setProperty('--ink', t.ink);
   r.setProperty('--muted', t.muted);
+
+  r.setProperty('--accent-soft', rgba(t.accent, 0.16));
+  r.setProperty('--accent-weak', rgba(t.accent, 0.08));
+  r.setProperty('--panel-soft', rgba(t.panel, 0.78));
+  r.setProperty('--line-soft', rgba(t.line, 0.92));
+  r.setProperty('--glow-a', rgba(t.accent, 0.26));
+  r.setProperty('--glow-b', rgba(t.accent2, 0.22));
+  r.setProperty('--hover', rgba(t.ink, 0.07));
+  r.setProperty('--track', rgba(t.ink, 0.14));
+
+  document.documentElement.setAttribute('data-theme', t.id);
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', t.surface);
 }

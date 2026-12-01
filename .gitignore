@@ -32,3 +32,4 @@ Thumbs.db
 .vscode/
 .idea/
 *.log
+android/app/src/main/assets/public

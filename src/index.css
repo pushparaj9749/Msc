@@ -3,19 +3,31 @@
 @tailwind utilities;
 
 /* ────────────────────────────────────────────────────────────
-   AnkitWave 09D — Design tokens
-   Theme system drives every variable below.
+   AnkitWave 09D — design tokens
+   No `color-mix()` anywhere: older Android WebViews drop it and
+   the whole UI collapses to black. Every translucent colour is a
+   plain rgba() variable written by the theme engine (JS).
    ──────────────────────────────────────────────────────────── */
 :root {
+  color-scheme: dark;
+
   --accent: #00e5ff;
   --accent-2: #00a3c4;
-  --ink: #e7eef3;
+  --ink: #eef4f8;
   --surface: #0a0b0e;
   --panel: #111318;
-  --line: #1e222a;
-  --muted: #7d8794;
-  --radius: 18px;
-  --glow: 0 0 60px -12px var(--accent);
+  --line: #232833;
+  --muted: #8b95a3;
+
+  /* derived — overwritten by applyTheme() */
+  --accent-soft: rgba(0, 229, 255, 0.14);
+  --accent-weak: rgba(0, 229, 255, 0.07);
+  --panel-soft: rgba(17, 19, 24, 0.72);
+  --line-soft: rgba(35, 40, 51, 0.9);
+  --glow-a: rgba(0, 229, 255, 0.22);
+  --glow-b: rgba(0, 163, 196, 0.18);
+  --hover: rgba(255, 255, 255, 0.06);
+  --track: rgba(255, 255, 255, 0.12);
 }
 
 * {
@@ -38,16 +50,16 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* ambient background bloom */
+/* ambient bloom behind everything */
 body::before {
   content: '';
   position: fixed;
-  inset: -20%;
+  inset: -25%;
   background:
-    radial-gradient(38% 42% at 18% 8%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 62%),
-    radial-gradient(40% 40% at 82% 92%, color-mix(in srgb, var(--accent-2) 18%, transparent), transparent 60%);
-  filter: blur(30px);
-  opacity: 0.75;
+    radial-gradient(40% 42% at 18% 6%, var(--glow-a), transparent 62%),
+    radial-gradient(42% 40% at 84% 94%, var(--glow-b), transparent 62%);
+  filter: blur(34px);
+  opacity: 0.9;
   pointer-events: none;
   z-index: 0;
   animation: drift 26s ease-in-out infinite alternate;
@@ -64,31 +76,28 @@ body::before {
 
 ::selection {
   background: var(--accent);
-  color: #000;
+  color: #04070a;
 }
 
-/* scrollbars */
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
 }
 *::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 *::-webkit-scrollbar-thumb {
   background: var(--line);
   border-radius: 99px;
 }
-*::-webkit-scrollbar-thumb:hover {
-  background: var(--muted);
-}
 
 @layer components {
   .glass {
-    background: color-mix(in srgb, var(--panel) 72%, transparent);
-    backdrop-filter: blur(22px) saturate(140%);
-    border: 1px solid color-mix(in srgb, var(--line) 90%, transparent);
+    background: var(--panel-soft);
+    backdrop-filter: blur(20px) saturate(140%);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    border: 1px solid var(--line-soft);
   }
 
   .card {
@@ -99,11 +108,11 @@ body::before {
     @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-all duration-200;
     border: 1px solid var(--line);
     color: var(--ink);
-    background: color-mix(in srgb, var(--panel) 60%, transparent);
+    background: var(--panel-soft);
   }
   .btn:hover {
-    border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
-    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    border-color: var(--accent);
+    background: var(--accent-weak);
   }
   .btn:active {
     transform: scale(0.97);
@@ -114,11 +123,12 @@ body::before {
     color: #04070a;
     border-color: transparent;
     font-weight: 700;
-    box-shadow: 0 10px 40px -14px var(--accent);
+    box-shadow: 0 10px 34px -14px var(--accent);
   }
   .btn-accent:hover {
-    filter: brightness(1.1);
+    filter: brightness(1.08);
     background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    border-color: transparent;
   }
 
   .btn-ghost {
@@ -128,7 +138,7 @@ body::before {
   }
   .btn-ghost:hover {
     color: var(--ink);
-    background: color-mix(in srgb, var(--ink) 8%, transparent);
+    background: var(--hover);
   }
 
   .chip {
@@ -139,13 +149,13 @@ body::before {
 
   .input {
     @apply w-full rounded-xl px-4 py-2.5 text-sm outline-none transition-all;
-    background: color-mix(in srgb, var(--panel) 80%, transparent);
+    background: var(--panel-soft);
     border: 1px solid var(--line);
     color: var(--ink);
   }
   .input:focus {
     border-color: var(--accent);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
   }
   .input::placeholder {
     color: var(--muted);
@@ -155,6 +165,7 @@ body::before {
     font-family: 'Sora', sans-serif;
     font-weight: 700;
     letter-spacing: -0.03em;
+    color: var(--ink);
   }
 
   .label {
@@ -163,12 +174,12 @@ body::before {
   }
 
   .row-hover:hover {
-    background: color-mix(in srgb, var(--ink) 6%, transparent);
+    background: var(--hover);
   }
 
   .switch {
     @apply relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200;
-    background: var(--line);
+    background: var(--track);
   }
   .switch[data-on='true'] {
     background: linear-gradient(135deg, var(--accent), var(--accent-2));
@@ -187,7 +198,7 @@ input[type='range'] {
   appearance: none;
   height: 4px;
   border-radius: 99px;
-  background: color-mix(in srgb, var(--ink) 18%, transparent);
+  background: var(--track);
   outline: none;
   cursor: pointer;
 }
@@ -198,10 +209,6 @@ input[type='range']::-webkit-slider-thumb {
   border-radius: 50%;
   background: var(--accent);
   box-shadow: 0 0 12px var(--accent);
-  transition: transform 0.15s;
-}
-input[type='range']::-webkit-slider-thumb:hover {
-  transform: scale(1.25);
 }
 input[type='range']::-moz-range-thumb {
   height: 14px;
@@ -211,7 +218,7 @@ input[type='range']::-moz-range-thumb {
   background: var(--accent);
 }
 
-/* equalizer bars in list */
+/* equalizer bars */
 @keyframes eq {
   0%,
   100% {
@@ -249,7 +256,6 @@ input[type='range']::-moz-range-thumb {
 }
 
 /* sleep / amoled mode */
-.sleep-mode body,
 body.sleep-mode {
   background: #000;
 }

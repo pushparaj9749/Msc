@@ -8,8 +8,8 @@ A music player that doesn't behave like a normal player: 8D head-orbit DSP, WebG
 ![AnkitWave 09D](docs/brand/ankitwave-09d-logo-preview.png)
 
 > **📱 Download the APK** — [latest release](https://github.com/pushparaj9749/Msc/releases/latest)
-> (`AnkitWave-09D-v0.1.2.apk`, ~5 MB, signed with the permanent release key — updates install over
-> the old app, no uninstall needed).
+> (`AnkitWave-09D-*.apk`, ~5 MB, signed with the permanent release key — updates install over the old
+> app, no uninstall needed). Set up **auto-updates** with [Obtainium](docs/OBTAINIUM.md) in two minutes.
 
 ---
 
