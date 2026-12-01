@@ -3,6 +3,7 @@ import { usePlayer } from '../store';
 import { Icon } from './Icon';
 import { presetChips, type Preset } from '../lib/presets';
 import { runOrbitTest, type OrbitTestResult } from '../lib/orbitTest';
+import { StereoMeter } from './StereoMeter';
 
 /* ────────────────────────────────────────────────────────────
    EqCurve — a real frequency-response fingerprint drawn from the
@@ -148,6 +149,18 @@ export function PresetHero({ compact = false }: { compact?: boolean }) {
         <EqCurve preset={preset} height={compact ? 44 : 62} intensity={presetIntensity} />
       </div>
       <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-muted">{preset.blurb}</p>
+
+      {preset.orbit > 0.03 && (
+        <div className="mt-2 flex items-center gap-3 rounded-lg border border-line/70 bg-black/25 px-2 py-1.5">
+          <StereoMeter height={30} />
+          <div className="min-w-0 flex-1">
+            <div className="text-[10px] uppercase tracking-[0.14em] text-accent">8D · left ⇄ right</div>
+            <div className="text-[9.5px] leading-tight text-muted">
+              Bars ulta-seedha hilte hain? Panning live hai. Dono barabar rehte hain to DSP off hai.
+            </div>
+          </div>
+        </div>
+      )}
       <div className="mt-2">
         <IntensitySlider compact={compact} />
       </div>

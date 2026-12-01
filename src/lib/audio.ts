@@ -55,6 +55,8 @@ export class AudioEngine {
   private panSplit!: ChannelSplitterNode;
   private panL!: GainNode;
   private panR!: GainNode;
+  private delayL!: DelayNode;
+  private delayR!: DelayNode;
   private panMerge!: ChannelMergerNode;
 
   /* reverb */
@@ -72,6 +74,11 @@ export class AudioEngine {
   private volumeNode!: GainNode;
   analyser: AnalyserNode | null = null;
   private freq: Uint8Array = new Uint8Array(0);
+  /* per-channel metering (L / R separately, for the 8D meter) */
+  private meterSplit!: ChannelSplitterNode;
+  private meterL!: AnalyserNode;
+  private meterR!: AnalyserNode;
+  private meterBuf = new Float32Array(0);
 
   private orbitPhase = 0;
   private orbitTarget = 0;
@@ -182,10 +189,16 @@ export class AudioEngine {
     this.panMerge = ctx.createChannelMerger(2);
     this.panL.gain.value = 1;
     this.panR.gain.value = 1;
+    this.delayL = ctx.createDelay(0.06);
+    this.delayR = ctx.createDelay(0.06);
+    this.delayL.delayTime.value = 0;
+    this.delayR.delayTime.value = 0;
     this.panSplit.connect(this.panL, 0);
     this.panSplit.connect(this.panR, 1);
-    this.panL.connect(this.panMerge, 0, 0);
-    this.panR.connect(this.panMerge, 0, 1);
+    this.panL.connect(this.delayL);
+    this.panR.connect(this.delayR);
+    this.delayL.connect(this.panMerge, 0, 0);
+    this.delayR.connect(this.panMerge, 0, 1);
 
     /* reverb */
     this.preDelay = ctx.createDelay(0.2);
@@ -260,6 +273,22 @@ export class AudioEngine {
 
     this.volumeNode.connect(this.analyser);
     this.analyser.connect(ctx.destination);
+
+    /* L/R meters for the 8D visual proof */
+    this.meterSplit = ctx.createChannelSplitter(2);
+    this.meterL = ctx.createAnalyser();
+    this.meterR = ctx.createAnalyser();
+    this.meterL.fftSize = 256;
+    this.meterR.fftSize = 256;
+    this.meterBuf = new Float32Array(this.meterL.fftSize);
+    this.volumeNode.connect(this.meterSplit);
+    this.meterSplit.connect(this.meterL, 0);
+    this.meterSplit.connect(this.meterR, 1);
+    const meterSink = ctx.createGain();
+    meterSink.gain.value = 0;
+    this.meterL.connect(meterSink);
+    this.meterR.connect(meterSink);
+    meterSink.connect(ctx.destination);
 
     this.apply(this.preset, this.intensity);
   }
@@ -374,8 +403,11 @@ export class AudioEngine {
        (mixing a HRTF path with dry audio would comb-filter the sound) */
     this.orbitTarget = clamp(preset.orbit * (0.45 + k * 0.55), 0, 1);
     const orbitOn = this.orbitTarget > 0.03;
-    ramp(this.orbitWet.gain, orbitOn ? 1 : 0, 0.1);
-    ramp(this.orbitDry.gain, orbitOn ? 0 : 1, 0.1);
+    // IMPORTANT: the HRTF path is mono, so it can never be the main signal —
+    // it only adds depth on top of the full stereo dry path. That keeps the
+    // balance sweep honest (a mono-collapsed signal barely moves).
+    ramp(this.orbitWet.gain, orbitOn ? 0.45 * this.orbitTarget : 0, 0.1);
+    ramp(this.orbitDry.gain, 1, 0.1);
     if (orbitOn) this.startOrbit();
     else this.stopOrbit();
 
@@ -422,8 +454,9 @@ export class AudioEngine {
       const now = typeof ts === 'number' ? ts : Date.now();
       const dt = last ? Math.min(0.1, (now - last) / 1000) : 0.016;
       last = now;
-      // time-based, so a 120 Hz screen spins at exactly the same speed as a 60 Hz one
-      this.orbitPhase += dt * (0.45 + this.orbitTarget * 1.0);
+      // time-based, so a 120 Hz screen spins at exactly the same speed as a 60 Hz one.
+      // ~4.2 s per full circle at 100 % — the classic 8D tempo.
+      this.orbitPhase += dt * (0.5 + this.orbitTarget * 1.0);
 
       const swing = Math.sin(this.orbitPhase);
       // stage 1 — HRTF: small radius keeps the level steady, gives the
@@ -431,9 +464,10 @@ export class AudioEngine {
       const r = 0.9 + this.orbitTarget * 0.9;
       this.movePanner(swing * r, Math.sin(this.orbitPhase * 0.5) * 0.35, Math.cos(this.orbitPhase) * r, 0.05);
 
-      // stage 2 — hard L/R balance on plain gain nodes: this is the part you
-      // feel even on cheap earbuds, and it cannot be "unsupported"
-      this.setBalance(swing * 0.95 * this.orbitTarget, 0.05);
+      // stage 2 — hard L/R balance + Haas delay on the trailing ear. The delay
+      // is what makes it feel like the sound is *behind* your ear instead of
+      // just quieter on one side.
+      this.setBalance(swing * this.orbitTarget, 0.05, true);
       this.orbitRaf = requestAnimationFrame(tick);
     };
     this.orbitRaf = requestAnimationFrame(tick);
@@ -451,16 +485,21 @@ export class AudioEngine {
    * `p` −1 = sirf baayan, +1 = sirf daayan. The quiet side is never fully
    * muted (0.1 floor) so the sound keeps its body instead of hard-cutting.
    */
-  private setBalance(p: number, smooth: number) {
+  private setBalance(p: number, smooth: number, haas = false) {
     if (!this.ctx || !this.panL) return;
     const v = clamp(p, -1, 1);
-    const floor = 0.1;
+    // the quiet ear drops almost to nothing (that is what makes 8D 8D)
+    const floor = 0.02;
     const gl = floor + (1 - floor) * (1 - Math.max(0, v));
     const gr = floor + (1 - floor) * (1 + Math.min(0, v));
+    // Haas: delay the ear we are moving away from by up to 28 ms
+    const lag = haas ? Math.abs(v) * 0.028 : 0;
     const now = this.ctx.currentTime;
     try {
       this.panL.gain.setTargetAtTime(gl, now, smooth);
       this.panR.gain.setTargetAtTime(gr, now, smooth);
+      this.delayL.delayTime.setTargetAtTime(v > 0 ? lag : 0, now, smooth);
+      this.delayR.delayTime.setTargetAtTime(v < 0 ? lag : 0, now, smooth);
     } catch {
       this.panL.gain.value = gl;
       this.panR.gain.value = gr;
@@ -534,6 +573,21 @@ export class AudioEngine {
     };
   }
 
+  /** Peak level of each channel, 0…1 — used by the 8D meter. */
+  stereo(): { l: number; r: number } {
+    if (!this.meterL || !this.meterR) return { l: 0, r: 0 };
+    const peak = (an: AnalyserNode) => {
+      an.getFloatTimeDomainData(this.meterBuf as any);
+      let m = 0;
+      for (let i = 0; i < this.meterBuf.length; i++) {
+        const v = Math.abs(this.meterBuf[i]);
+        if (v > m) m = v;
+      }
+      return Math.min(1, m * 1.6);
+    };
+    return { l: peak(this.meterL), r: peak(this.meterR) };
+  }
+
   /** Normalised frequency bins for the visualizer. */
   spectrum(n = 64): number[] {
     if (!this.analyser) return new Array(n).fill(0);
@@ -605,6 +659,10 @@ export function activeSpectrum(n: number): number[] {
 
 export function activeLevels() {
   return activeDeck().levels();
+}
+
+export function activeStereo() {
+  return activeDeck().stereo();
 }
 
 export function activeContext(): AudioContext | null {
