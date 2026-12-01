@@ -64,7 +64,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ -f android/build.log ]; then tail -n 180 android/build.log > /tmp/log.txt; else echo "no gradle log" > /tmp/log.txt; fi
+          if [ -f android/build.log ]; then
+            { head -n 60 android/build.log; echo '...'; tail -n 60 android/build.log; } > /tmp/log.txt
+          else
+            echo "no gradle log" > /tmp/log.txt
+          fi
           gh issue create --title "CI log ${{ github.run_number }}" --body-file /tmp/log.txt || true
 
       - name: Rename + verify

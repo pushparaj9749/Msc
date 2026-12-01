@@ -1,5 +1,10 @@
 apply plugin: 'com.android.application'
 
+// CI injects these; local builds fall back to the defaults.
+def ciVersionCode = (System.getenv("VERSION_CODE") ?: "1").toInteger()
+def ciVersionName = System.getenv("VERSION_NAME") ?: "1.0"
+def ciKeystorePath = System.getenv("KEYSTORE_PATH")
+
 android {
     namespace "com.ankitwave.app"
     compileSdk rootProject.ext.compileSdkVersion
@@ -7,8 +12,8 @@ android {
         applicationId "com.ankitwave.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode (System.getenv("VERSION_CODE") ?: "1").toInteger()
-        versionName (System.getenv("VERSION_NAME") ?: "1.0")
+        versionCode ciVersionCode
+        versionName ciVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -18,9 +23,8 @@ android {
     }
     signingConfigs {
         release {
-            def ks = System.getenv("KEYSTORE_PATH")
-            if (ks) {
-                storeFile file(ks)
+            if (ciKeystorePath) {
+                storeFile file(ciKeystorePath)
                 storePassword System.getenv("KEYSTORE_PASSWORD")
                 keyAlias System.getenv("KEY_ALIAS")
                 keyPassword System.getenv("KEY_PASSWORD")
@@ -30,7 +34,7 @@ android {
 
     buildTypes {
         release {
-            if (System.getenv("KEYSTORE_PATH")) {
+            if (ciKeystorePath) {
                 signingConfig signingConfigs.release
             }
             minifyEnabled false
