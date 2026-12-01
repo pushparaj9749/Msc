@@ -78,8 +78,13 @@ jobs:
           NAME="AnkitWave-09D-${GITHUB_REF_NAME:-build${{ github.run_number }}}.apk"
           cp "$SRC" "out/$NAME"
           # print the signing certificate so the fingerprint can be checked
-          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -r | head -1)
-          [ -n "$APKSIGNER" ] && "$APKSIGNER" verify --print-certs "out/$NAME" || true
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          APKSIGNER=$(find "$SDK/build-tools" -name apksigner -type f 2>/dev/null | sort -r | head -1 || true)
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs "out/$NAME" || true
+          else
+            echo "apksigner not found, skipping verification"
+          fi
           ls -lh out
 
       - name: Upload artifact
