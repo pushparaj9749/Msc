@@ -85,6 +85,7 @@ type PlayerState = {
 
   presetId: string;
   preset: Preset;
+  presetPulse: number;
   setPreset: (id: string) => void;
 
   queue: Track[];
@@ -164,10 +165,14 @@ export const usePlayer = create<PlayerState>()(
 
       presetId: NEUTRAL.id,
       preset: NEUTRAL,
+      presetPulse: 0,
       setPreset: (id) => {
         const p = presetById(id);
+        // a preset tap is a user gesture — make sure the graph exists first
+        if (!activeDeck().ctx) void get().unlock();
         bothDecks().forEach((d) => d.apply(p));
-        set({ presetId: p.id, preset: p });
+        if (get().backend === 'yt') youtube.setRate(p.rate);
+        set({ presetId: p.id, preset: p, presetPulse: Date.now() });
       },
 
       queue: [],
@@ -260,6 +265,16 @@ export const usePlayer = create<PlayerState>()(
             consecutiveFailures += 1;
             setTimeout(() => void get().next(), 400);
           };
+          // A CORS-tainted stream plays "silently" — detect that and switch to embed.
+          window.setTimeout(() => {
+            const st = get();
+            if (st.backend !== 'audio' || !st.playing) return;
+            const lv = activeDeck().levels();
+            if (lv && lv.level < 0.004 && activeDeck().currentTime > 1.2) {
+              void startEmbed().catch(() => {});
+            }
+          }, 2200);
+
           if (!track.duration) {
             const meta = await resolveMeta(track.id);
             set((s) => ({
@@ -300,6 +315,8 @@ export const usePlayer = create<PlayerState>()(
         else if (d.ctx.state === 'suspended') await d.ctx.resume();
         setAllVolumes(get().volume);
         setAllModes('studio');
+        // presets chosen before the graph existed must be applied now
+        bothDecks().forEach((d) => d.apply(get().preset));
         set({ unlocked: true });
       },
 

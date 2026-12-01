@@ -224,6 +224,26 @@ export class AudioEngine {
     }
   }
 
+  /** Bass / mid / treble levels (0–1) for beat-synced visuals. */
+  levels(): { bass: number; low: number; mid: number; treble: number; level: number } | null {
+    if (!this.analyser) return null;
+    this.analyser.getByteFrequencyData(this.freq as any);
+    const n = this.freq.length;
+    const band = (a: number, b: number) => {
+      const hi = Math.min(n, Math.max(b, a + 1));
+      let sum = 0;
+      for (let i = a; i < hi; i++) sum += this.freq[i];
+      return sum / ((hi - a) * 255);
+    };
+    return {
+      bass: band(0, Math.floor(n * 0.07)),
+      low: band(Math.floor(n * 0.07), Math.floor(n * 0.2)),
+      mid: band(Math.floor(n * 0.2), Math.floor(n * 0.55)),
+      treble: band(Math.floor(n * 0.55), n),
+      level: band(0, n),
+    };
+  }
+
   /** Normalised frequency bins for the visualizer. */
   spectrum(n = 64): number[] {
     if (!this.analyser) return new Array(n).fill(0);
@@ -286,6 +306,10 @@ export function setAllModes(m: 'studio' | 'safe') {
 
 export function activeSpectrum(n: number): number[] {
   return activeDeck().spectrum(n);
+}
+
+export function activeLevels() {
+  return activeDeck().levels();
 }
 
 export function activeContext(): AudioContext | null {

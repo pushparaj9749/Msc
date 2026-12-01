@@ -132,6 +132,15 @@ export class YouTubeBackend {
     }
   }
 
+  /** Slowed / nightcore presets still work in embed mode (YT supports 0.25–2×). */
+  setRate(rate: number) {
+    try {
+      this.player?.setPlaybackRate?.(Math.max(0.25, Math.min(2, rate)));
+    } catch {
+      /* this video doesn't allow rate changes */
+    }
+  }
+
   setVolume(v: number) {
     try {
       this.player?.setVolume(Math.round(Math.max(0, Math.min(1, v)) * 100));
