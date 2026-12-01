@@ -2,18 +2,32 @@
 
 ![AnkitWave 09D logo](./ankitwave-09d-logo-preview.png)
 
-## 1. Official Logo (vector) ✅
+## 0. ⚠️ Asset Rule — PNG first, SVG last
+
+**Rule (locked):** PNG ko **default** use karna hai. SVG **sirf tab** use karo jab PNG kaam na kare.
+
+| Situation | Use |
+|---|---|
+| Splash screen, app icon, favicon, buttons, header, marketing, posters | **PNG** ✅ |
+| Bade print / signage (2000px+) jahan sharpness chahiye | SVG |
+| Aisi jagah jahan infinite scale zaroori ho aur PNG pixelate ho jaye | SVG |
+| Baaki kuch bhi | **PNG** ✅ |
+
+Reason: logo ka asli look (3D lighting, chrome reflections) PNG mein perfect hai; SVG mein
+woh 942 flat shapes se approximate hai — dekhne mein same, par file bhaari (253 KB).
+
+---
+
+## 1. Primary Assets (PNG) ✅
 
 | File | Size | Use |
 |---|---|---|
-| [`ankitwave-09d-logo.svg`](./ankitwave-09d-logo.svg) | **253 KB** | **Primary asset** — splash, about, marketing (SVGO-optimised, `--multipass --precision=2`) |
-| [`ankitwave-09d-logo.source.svg`](./ankitwave-09d-logo.source.svg) | 765 KB | Original vectorized source (kept as backup) |
-| [`ankitwave-09d-logo-reference.png`](./ankitwave-09d-logo-reference.png) | 1.5 MB | High-res render reference (1254×1254) |
+| [`ankitwave-09d-logo-reference.png`](./ankitwave-09d-logo-reference.png) | 1254×1254 | **Master logo** — full lockup (mark + ANKITWAVE + 09D SPATIAL AUDIO) |
+| [`ankitwave-09d-logo-preview.png`](./ankitwave-09d-logo-preview.png) | 700×700 | Web preview / share |
+| [`mark-transparent.png`](./mark-transparent.png) | 593×685 | **Mark only, transparent bg** — splash, overlays, animation |
+| [`mark-square.png`](./mark-square.png) | 512×512 | Mark only, square (dark bg) |
 
-**Contents:** mark (orbital layered "9") + wordmark `ANKITWAVE` + tagline `09D SPATIAL AUDIO`
-**Source:** user-supplied vectorization of the designed logo (942 flat paths, lighting baked in as shapes)
-
-## 2. App Icons / Favicons
+## 2. App Icons / Favicons (PNG)
 
 | File | Size | Use |
 |---|---|---|
@@ -22,11 +36,17 @@
 | [`icon-180.png`](./icon-180.png) | 180×180 | Apple touch icon |
 | [`icon-64.png`](./icon-64.png) | 64×64 | Browser tab (hi-dpi) |
 | [`icon-32.png`](./icon-32.png) | 32×32 | Favicon |
-| [`mark-square.png`](./mark-square.png) | 512×512 | Mark only, centred (no wordmark) |
 
-Icons = mark cropped from the SVG, centred on a `#0A0B0E` rounded-square (radius 22.5%).
+All icons: mark cropped from the master PNG, centred on `#0A0B0E` with a 22.5% rounded corner.
 
-## 3. Palette
+## 3. SVG (fallback only)
+
+| File | Size | Note |
+|---|---|---|
+| [`ankitwave-09d-logo.svg`](./ankitwave-09d-logo.svg) | 253 KB | Optimised (SVGO). Use **only** when PNG can't work. |
+| [`ankitwave-09d-logo.source.svg`](./ankitwave-09d-logo.source.svg) | 765 KB | Original vectorized source (backup, unused in app) |
+
+## 4. Palette
 
 | Role | Hex |
 |---|---|
@@ -37,23 +57,23 @@ Icons = mark cropped from the SVG, centred on a `#0A0B0E` rounded-square (radius
 | Chrome Dark | `#5F6B76` |
 | Deep Black | `#0A0B0E` |
 
-## 4. Splash / Opening Animation (planned)
+## 5. Splash / Opening Animation (planned — on the PNG)
 
-Animate the **real logo asset** (no redraw needed):
+Animate `mark-transparent.png` directly (no redraw needed):
 
 | Time | Event |
 |---|---|
 | 0.0s | Black screen |
-| 0.15s | Logo appears scaled `0.92 → 1`, blur `8px → 0`, opacity `0 → 1` |
+| 0.15s | Mark appears: scale `0.92 → 1`, blur `8px → 0`, opacity `0 → 1` |
 | 0.5s | Cyan glow ring pulses behind the mark |
-| 0.9s | Light sweep (masked gradient) passes over the chrome |
-| 1.2s | Tagline `09D SPATIAL AUDIO` letters decrypt in |
-| 1.8s | Logo shrinks to header position → player UI fades in |
-| — | Audio-reactive: bars/ring pulse once the first track loads |
+| 0.9s | Light sweep (CSS mask + gradient) passes over the chrome |
+| 1.2s | Wordmark + tagline fade/decrypt in |
+| 1.8s | Mark shrinks into the player header → UI fades in |
+| — | Audio-reactive: ring/bars pulse when the first track loads |
 
-## 5. Usage Rules
+## 6. Usage Rules
 
-- Keep clear space ≥ 25% of mark height around the logo
-- Never stretch, recolour, or add gradients on top
-- On light backgrounds use `mark-square.png` with padding, not the full lockup
-- 32px and below: use `icon-32.png` (the fine bevels disappear at that size — that's fine)
+- Clear space ≥ 25% of mark height around the logo
+- Never stretch, recolour, or overlay extra gradients
+- On light backgrounds use `mark-transparent.png` with padding, not the dark-bg icon
+- Below 64px use `icon-32.png` / `icon-64.png` (fine bevels disappear at that size — expected)
