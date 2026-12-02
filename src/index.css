@@ -271,3 +271,15 @@ body.sleep-mode {
 body.sleep-mode::before {
   display: none;
 }
+
+/* bottom-sheet entry for the permission explainer */
+@keyframes sheet-in {
+  0% {
+    transform: translate3d(0, 26px, 0) scale(0.98);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+}

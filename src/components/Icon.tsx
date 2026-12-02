@@ -86,6 +86,25 @@ const P: Record<string, JSX.Element> = {
       <path d="M12 10v3.8l2.4 1.6M9.5 2.5h5" />
     </>
   ),
+  bell: (
+    <>
+      <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.6 2.2H4.4L6 16.5Z" />
+      <path d="M10 20.6a2.3 2.3 0 0 0 4 0" />
+    </>
+  ),
+  battery: (
+    <>
+      <rect x="2.5" y="8" width="16" height="8" rx="2.2" />
+      <path d="M21 10.6v2.8" strokeLinecap="round" />
+      <path d="M6 10.6v2.8M9.4 10.6v2.8M12.8 10.6v2.8" opacity=".55" />
+    </>
+  ),
+  shield: (
+    <>
+      <path d="M12 3 20 6v6.2c0 4.4-3.3 7.2-8 8.8-4.7-1.6-8-4.4-8-8.8V6l8-3Z" />
+      <path d="M8.8 12.2l2.3 2.3 4.1-4.4" />
+    </>
+  ),
   cloudRain: (
     <>
       <path d="M7 14.5a4 4 0 0 1 .6-8A5.2 5.2 0 0 1 17.6 8a3.3 3.3 0 0 1 .6 6.5" />

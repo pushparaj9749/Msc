@@ -5,6 +5,7 @@ import { FONT_PAIRS } from '../lib/type';
 import { Toggle } from '../components/Bits';
 import { setAllModes, activeDeck } from '../lib/audio';
 import { loadServers, saveServers, SUGGESTED_SERVERS } from '../lib/servers';
+import { PermissionsCard } from '../components/PermissionGate';
 
 const CATS = ['Audio', 'Visual', 'Tools', 'Play'] as const;
 
@@ -44,6 +45,9 @@ export function Settings() {
         </div>
         <span className="chip !border-accent/40 !text-accent">{onCount} features on</span>
       </div>
+
+      {/* Permissions — asked only for what screen-off playback needs */}
+      <PermissionsCard />
 
       {/* Feature Lab */}
       <div className="card overflow-hidden">
@@ -291,7 +295,7 @@ export function Settings() {
           <img src="/icons/icon-192.png" alt="AnkitWave 09D" className="h-12 w-12 rounded-xl" />
           <div>
             <div className="text-[14px] font-semibold">AnkitWave 09D</div>
-            <div className="text-[11.5px] text-muted">v0.1.0 · YouTube only · no database · ₹0</div>
+            <div className="text-[11.5px] text-muted">v0.5.3 · YouTube only · no database · ₹0</div>
           </div>
         </div>
         <p className="mt-3 text-[11.5px] leading-relaxed text-muted">

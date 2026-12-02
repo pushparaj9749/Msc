@@ -5,6 +5,8 @@ import { Icon } from './components/Icon';
 import { initBackButton, initStatusBar, shareApp } from './lib/native';
 import { applyTypography } from './lib/type';
 import { initMediaSession, syncMediaSession } from './lib/mediaSession';
+import { checkPerms, initPermWatch, isNativeShell } from './lib/perms';
+import { PermissionSheet } from './components/PermissionGate';
 import { PlayerBar } from './components/PlayerBar';
 import { TrackArt } from './components/Bits';
 import { Splash } from './components/Splash';
@@ -41,6 +43,43 @@ export default function App() {
     error,
   } = usePlayer();
   const [splash, setSplash] = useState(true);
+  const [permSheet, setPermSheet] = useState(false);
+
+  // Watch permission state (it changes while we are in the Android settings).
+  useEffect(() => {
+    initPermWatch();
+  }, []);
+
+  // First launch: explain before asking. Re-ask at most every two days, and
+  // never nag while everything is already granted.
+  useEffect(() => {
+    if (splash || !isNativeShell()) return;
+    let alive = true;
+    void checkPerms(true).then((s) => {
+      if (!alive) return;
+      const missing = s.notifications !== 'granted' || s.battery !== 'granted';
+      if (!missing) return;
+      let last = 0;
+      try {
+        last = Number(localStorage.getItem('aw-perms-asked') ?? 0);
+      } catch {
+        last = 0;
+      }
+      if (Date.now() - last > 2 * 864e5) setPermSheet(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [splash]);
+
+  const closePermSheet = () => {
+    try {
+      localStorage.setItem('aw-perms-asked', String(Date.now()));
+    } catch {
+      /* ignore */
+    }
+    setPermSheet(false);
+  };
 
   // Lock-screen / notification / headset buttons → the same store actions.
   useEffect(() => {
@@ -242,7 +281,7 @@ export default function App() {
           <div className="px-1 pt-2 text-[10px] leading-relaxed text-muted/70">
             YouTube only · no DB
             <br />
-            ₹0 · v0.1.0
+            ₹0 · v0.5.3
           </div>
         </div>
       </aside>
@@ -340,6 +379,8 @@ export default function App() {
           ))}
         </nav>
       </div>
+
+      <PermissionSheet open={permSheet && !splash} onClose={closePermSheet} />
 
       {error && (
         <div className="fixed bottom-[150px] left-1/2 z-50 flex w-[calc(100%-32px)] max-w-md -translate-x-1/2 items-start gap-2 rounded-xl border border-red-400/40 bg-[#2a1215]/95 px-3.5 py-2.5 text-[12px] leading-relaxed text-red-200 shadow-soft backdrop-blur">
