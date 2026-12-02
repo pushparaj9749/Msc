@@ -209,7 +209,7 @@ const streamCache = new Map<string, { url: string; exp: number }>();
  */
 async function playable(url: string): Promise<string> {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 4500);
+  const timer = setTimeout(() => ctrl.abort(), 2200);
   try {
     const res = await fetch(url, {
       signal: ctrl.signal,
@@ -243,24 +243,24 @@ export async function resolveAudio(id: string): Promise<string> {
   if (hit && hit.exp > Date.now()) return hit.url;
 
   const fromPiped = (base: string) => async (): Promise<string> => {
-    const d = await getJSON(`${base}/streams/${id}`, 6500);
+    const d = await getJSON(`${base}/streams/${id}`, 4500);
     const ranked = ((d?.audioStreams ?? []) as any[])
       .filter((x) => x.url)
       .sort((a, b) => Number(b.bitrate ?? 0) - Number(a.bitrate ?? 0))
       .map((x) => x.url as string);
     if (!ranked.length) throw new Error('no audio');
-    return await firstPlayable(ranked.slice(0, 3));
+    return await firstPlayable(ranked.slice(0, 2));
   };
 
   const fromInvidious = (base: string) => async (): Promise<string> => {
-    const d = await getJSON(`${base}/api/v1/videos/${id}?fields=adaptiveFormats,formatStreams`, 6500);
+    const d = await getJSON(`${base}/api/v1/videos/${id}?fields=adaptiveFormats,formatStreams`, 4500);
     const formats = [...(d?.adaptiveFormats ?? []), ...(d?.formatStreams ?? [])] as any[];
     const ranked = formats
       .filter((f) => f.url && String(f.type ?? '').startsWith('audio'))
       .sort((a, b) => Number(b.bitrate ?? 0) - Number(a.bitrate ?? 0))
       .map((f) => f.url as string);
     if (!ranked.length) throw new Error('no audio');
-    return await firstPlayable(ranked.slice(0, 3));
+    return await firstPlayable(ranked.slice(0, 2));
   };
 
   /**
@@ -271,7 +271,7 @@ export async function resolveAudio(id: string): Promise<string> {
   const fromProxy = (base: string, itag = 140) => async (): Promise<string> => {
     const url = `${base}/latest_version?id=${id}&itag=${itag}&local=true`;
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 6000);
+    const timer = setTimeout(() => ctrl.abort(), 4000);
     try {
       const res = await fetch(url, { signal: ctrl.signal, headers: { Range: 'bytes=0-1' } });
       if (!res.ok) throw new Error('proxy rejected');

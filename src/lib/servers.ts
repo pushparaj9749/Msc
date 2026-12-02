@@ -23,9 +23,16 @@ export function loadServers(): string[] {
 }
 
 export function saveServers(urls: string[]): string[] {
+  const seen = new Set<string>();
   const clean = urls
     .map((u) => u.trim().replace(/\/+$/, ''))
     .filter((u) => /^https?:\/\/[^\s]+$/i.test(u))
+    .filter((u) => {
+      const key = u.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
     .slice(0, 8);
   try {
     localStorage.setItem(KEY, JSON.stringify(clean));

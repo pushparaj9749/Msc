@@ -93,19 +93,55 @@ export class YouTubeBackend {
     });
   }
 
+  /** Poll `check` until it returns true (or the budget runs out). */
+  private async waitFor(check: () => boolean, ms: number): Promise<boolean> {
+    const started = Date.now();
+    while (Date.now() - started < ms) {
+      if (check()) return true;
+      await new Promise((r) => window.setTimeout(r, 180));
+    }
+    return check();
+  }
+
+  /**
+   * Report whether the iframe is *really* playing (1 = playing, 3 = buffering).
+   * Without this the embed path used to say "playing" while a player that never
+   * became ready sat there doing nothing — the classic "gaana hi play nahi ho
+   * raha" symptom with no error at all.
+   */
+  private isRolling(): boolean {
+    const st = this.state;
+    return st === 1 || st === 3;
+  }
+
   async play(videoId: string): Promise<void> {
     await this.ensureHost();
     this.active = true;
     if (!this.player) throw new Error('YouTube player unavailable');
 
+    const ready = await this.waitFor(() => this.ready, 7000);
+    if (!ready) throw new Error('YouTube player ready nahi hua — internet slow hai ya embed block hai.');
+
     const current = this.player.getVideoData?.()?.video_id;
-    if (current === videoId) {
-      this.player.playVideo();
-      return;
-    }
-    // loadVideoById is asynchronous internally; play right after
-    this.player.loadVideoById(videoId);
+    if (current !== videoId) this.player.loadVideoById(videoId);
     this.player.playVideo();
+
+    // Nudge it until the player actually rolls, then give up honestly.
+    let rolling = await this.waitFor(() => this.isRolling(), 3500);
+    if (!rolling) {
+      this.player.unMute?.();
+      this.player.setVolume?.(this.lastVolume ?? 100);
+      this.player.playVideo();
+      rolling = await this.waitFor(() => this.isRolling(), 3500);
+    }
+    if (!rolling) {
+      const st = this.state;
+      throw new Error(
+        st === 5
+          ? 'YouTube ne yeh gaana is app me block kiya hai — doosra gaana try karo.'
+          : 'Embed player start nahi hua (YouTube ne roka). Settings → Self-test chalao.',
+      );
+    }
   }
 
   pause() {
@@ -141,9 +177,12 @@ export class YouTubeBackend {
     }
   }
 
+  private lastVolume: number | null = null;
+
   setVolume(v: number) {
     try {
-      this.player?.setVolume(Math.round(Math.max(0, Math.min(1, v)) * 100));
+      this.lastVolume = Math.round(Math.max(0, Math.min(1, v)) * 100);
+      this.player?.setVolume(this.lastVolume);
     } catch {
       /* not ready */
     }

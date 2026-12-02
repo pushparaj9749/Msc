@@ -10,7 +10,7 @@ import { PermissionsCard } from '../components/PermissionGate';
 const CATS = ['Audio', 'Visual', 'Tools', 'Play'] as const;
 
 export function Settings() {
-  const { features, toggleFeature, setView, theme, preset, presetIntensity, volume, setVolume, playbackMode, setPlaybackMode, fontId, setFont } = usePlayer();
+  const { features, toggleFeature, setView, theme, preset, presetIntensity, volume, setVolume, playbackMode, setPlaybackMode, fontId, setFont, setSelfTest } = usePlayer();
   const [cat, setCat] = useState<(typeof CATS)[number] | 'All'>('All');
   const [mode, setMode] = useState<'studio' | 'safe'>(() => activeDeck().mode);
   const [servers, setServers] = useState<string[]>(() => loadServers());
@@ -44,6 +44,22 @@ export function Settings() {
           </p>
         </div>
         <span className="chip !border-accent/40 !text-accent">{onCount} features on</span>
+      </div>
+
+      {/* Something not playing? Find out which layer broke. */}
+      <div className="card flex items-center gap-3 p-4">
+        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent/12 text-accent">
+          <Icon name="target" size={18} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="text-[13px] font-semibold">Gaana nahi chal raha?</div>
+          <div className="text-[11.5px] leading-snug text-muted">
+            Self-test: beep, mirrors, direct stream, embed — sab alag-alag check.
+          </div>
+        </div>
+        <button className="btn shrink-0 px-3 py-1.5 text-[12px]" onClick={() => setSelfTest(true)}>
+          Chalao
+        </button>
       </div>
 
       {/* Permissions — asked only for what screen-off playback needs */}
@@ -295,7 +311,7 @@ export function Settings() {
           <img src="/icons/icon-192.png" alt="AnkitWave 09D" className="h-12 w-12 rounded-xl" />
           <div>
             <div className="text-[14px] font-semibold">AnkitWave 09D</div>
-            <div className="text-[11.5px] text-muted">v0.5.4 · YouTube only · no database · ₹0</div>
+            <div className="text-[11.5px] text-muted">v0.5.5 · YouTube only · no database · ₹0</div>
           </div>
         </div>
         <p className="mt-3 text-[11.5px] leading-relaxed text-muted">

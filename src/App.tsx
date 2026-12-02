@@ -7,6 +7,7 @@ import { applyTypography } from './lib/type';
 import { initMediaSession, syncMediaSession } from './lib/mediaSession';
 import { checkPerms, initPermWatch, isNativeShell } from './lib/perms';
 import { PermissionSheet } from './components/PermissionGate';
+import { SelfTest } from './components/SelfTest';
 import { PlayerBar } from './components/PlayerBar';
 import { TrackArt } from './components/Bits';
 import { Splash } from './components/Splash';
@@ -41,6 +42,9 @@ export default function App() {
     lastSaved,
     setQueue,
     error,
+    selfTest,
+    setSelfTest,
+    retry,
   } = usePlayer();
   const [splash, setSplash] = useState(true);
   const [permSheet, setPermSheet] = useState(false);
@@ -281,7 +285,7 @@ export default function App() {
           <div className="px-1 pt-2 text-[10px] leading-relaxed text-muted/70">
             YouTube only · no DB
             <br />
-            ₹0 · v0.5.4
+            ₹0 · v0.5.5
           </div>
         </div>
       </aside>
@@ -381,11 +385,34 @@ export default function App() {
       </div>
 
       <PermissionSheet open={permSheet && !splash} onClose={closePermSheet} />
+      <SelfTest />
 
       {error && (
         <div className="fixed bottom-[150px] left-1/2 z-50 flex w-[calc(100%-32px)] max-w-md -translate-x-1/2 items-start gap-2 rounded-xl border border-red-400/40 bg-[#2a1215]/95 px-3.5 py-2.5 text-[12px] leading-relaxed text-red-200 shadow-soft backdrop-blur">
           <Icon name="close" size={14} className="mt-0.5 shrink-0" />
-          <span className="flex-1">{error}</span>
+          <div className="flex-1">
+            <div>{error}</div>
+            <div className="mt-1.5 flex gap-1.5">
+              <button
+                className="rounded border border-red-300/40 px-2 py-0.5 text-[10.5px] text-red-100 hover:bg-red-300/10"
+                onClick={() => {
+                  usePlayer.setState({ error: null });
+                  void retry();
+                }}
+              >
+                Dobara try
+              </button>
+              <button
+                className="rounded border border-red-300/40 px-2 py-0.5 text-[10.5px] text-red-100 hover:bg-red-300/10"
+                onClick={() => {
+                  usePlayer.setState({ error: null });
+                  setSelfTest(true);
+                }}
+              >
+                Self-test
+              </button>
+            </div>
+          </div>
           <button
             className="shrink-0 rounded px-1 text-red-300 hover:text-white"
             onClick={() => usePlayer.setState({ error: null })}

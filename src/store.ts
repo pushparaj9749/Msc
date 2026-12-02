@@ -156,6 +156,12 @@ type PlayerState = {
   setAmbience: (key: string, v: number) => void;
 
   lastSaved: { trackId: string; pos: number } | null;
+
+  /** in-app self-test overlay */
+  selfTest: boolean;
+  setSelfTest: (v: boolean) => void;
+  /** reload the current track from scratch */
+  retry: () => Promise<void>;
 };
 
 const usable = (t: Track | null | undefined): t is Track => !!t && !!t.id;
@@ -280,6 +286,18 @@ export const usePlayer = create<PlayerState>()(
         if (!usable(track)) return;
 
         set({ loading: true, error: null, index: i, current: track, position: 0, duration: track.duration || 0, lyrics: [] });
+
+        // Never leave the user staring at "Loading stream…" forever: if nothing
+        // is playing 20 s later, say so and point at Retry / Self-test.
+        window.setTimeout(() => {
+          const st = get();
+          if (st.index === i && st.current?.id === track.id && st.loading && !st.playing) {
+            set({
+              loading: false,
+              error: 'Stream 20 second me nahi mila. “Dobara try” dabao ya Settings → Self-test chalao.',
+            });
+          }
+        }, 20000);
 
         const startEmbed = async () => {
           youtube.onEnded = () => {
@@ -546,6 +564,19 @@ export const usePlayer = create<PlayerState>()(
       setAmbience: (key, v) => set((s) => ({ ambience: { ...s.ambience, [key]: v } })),
 
       lastSaved: null,
+
+      selfTest: false,
+      setSelfTest: (v) => set({ selfTest: v }),
+      retry: async () => {
+        const s = get();
+        if (s.index < 0) {
+          set({ error: 'Pehle koi gaana chuno.' });
+          return;
+        }
+        set({ error: null });
+        dspFailed.clear();
+        await get().playIndex(s.index);
+      },
     }),
     {
       name: 'ankitwave-09d',
