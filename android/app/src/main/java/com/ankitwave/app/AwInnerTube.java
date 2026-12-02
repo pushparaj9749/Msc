@@ -189,7 +189,8 @@ final class AwInnerTube {
                 log.append(c.name).append(": ").append(e.getMessage()).append("; ");
             }
         }
-        return null;
+        // every InnerTube client refused — ask the embed page itself
+        return resolveFromEmbedPage(videoId, log);
     }
 
     /** Title/author/length come free with the player response — no extra call. */
@@ -246,6 +247,85 @@ final class AwInnerTube {
             }
         }
         return best;
+    }
+
+    /**
+     * Last resort: the *embed page* itself. YouTube serves its own player
+     * response inside `ytInitialPlayerResponse`, and URLs coming from the embed
+     * client are usually plain (no PO token) because the embedded player has to
+     * work without one.
+     */
+    static JSONObject resolveFromEmbedPage(String videoId, StringBuilder log) {
+        try {
+            String url = "https://www.youtube.com/embed/" + videoId + "?html5=1&autoplay=1";
+            HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setConnectTimeout(9000);
+            conn.setReadTimeout(12000);
+            conn.setRequestProperty("User-Agent", WEB_UA);
+            conn.setRequestProperty("Accept-Language", "en-US,en;q=0.9");
+            conn.setRequestProperty("Cookie", "CONSENT=YES+1");
+            InputStream in = new BufferedInputStream(conn.getInputStream());
+            String html = readAll(in);
+            conn.disconnect();
+
+            int marker = html.indexOf("ytInitialPlayerResponse");
+            if (marker < 0) {
+                log.append("embedpage: no player response; ");
+                return null;
+            }
+            int start = html.indexOf('{', marker);
+            if (start < 0) return null;
+            String json = balancedJson(html, start);
+            if (json == null) {
+                log.append("embedpage: parse failed; ");
+                return null;
+            }
+            JSONObject res = new JSONObject(json);
+            JSONObject status = res.optJSONObject("playabilityStatus");
+            String state = status != null ? status.optString("status", "") : "";
+            if (!"OK".equals(state)) {
+                log.append("embedpage: ").append(state).append("; ");
+                return null;
+            }
+            JSONObject audio = pickAudio(res, new Client("EMBED_PAGE", "embed", "56", WEB_UA, 0));
+            if (audio != null) {
+                attachDetails(res, audio);
+                return audio;
+            }
+            log.append("embedpage: no audio format; ");
+        } catch (Exception e) {
+            log.append("embedpage: ").append(e.getMessage()).append("; ");
+        }
+        return null;
+    }
+
+    /** Slice out a complete JSON object starting at `start`, string-aware. */
+    private static String balancedJson(String text, int start) {
+        int depth = 0;
+        boolean inString = false;
+        boolean escaped = false;
+        for (int i = start; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (inString) {
+                if (escaped) {
+                    escaped = false;
+                } else if (c == '\\') {
+                    escaped = true;
+                } else if (c == '"') {
+                    inString = false;
+                }
+                continue;
+            }
+            if (c == '"') {
+                inString = true;
+            } else if (c == '{') {
+                depth++;
+            } else if (c == '}') {
+                depth--;
+                if (depth == 0) return text.substring(start, i + 1);
+            }
+        }
+        return null;
     }
 
     /* ───────────────────────── search ───────────────────────── */

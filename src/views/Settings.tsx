@@ -362,7 +362,7 @@ export function Settings() {
           <img src="/icons/icon-192.png" alt="AnkitWave 09D" className="h-12 w-12 rounded-xl" />
           <div>
             <div className="text-[14px] font-semibold">AnkitWave 09D</div>
-            <div className="text-[11.5px] text-muted">v0.7.0 · YouTube only · no database · ₹0</div>
+            <div className="text-[11.5px] text-muted">v0.7.1 · YouTube only · no database · ₹0</div>
           </div>
         </div>
         <p className="mt-3 text-[11.5px] leading-relaxed text-muted">

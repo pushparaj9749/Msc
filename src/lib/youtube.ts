@@ -151,6 +151,8 @@ export class YouTubeBackend {
   showIn(rect: { left: number; top: number; width: number; height: number }) {
     if (!this.wrapper) return;
     const st = this.wrapper.style;
+    st.right = 'auto';
+    st.bottom = 'auto';
     st.left = `${Math.round(rect.left)}px`;
     st.top = `${Math.round(rect.top)}px`;
     st.width = `${Math.round(rect.width)}px`;
@@ -166,6 +168,8 @@ export class YouTubeBackend {
   hide() {
     if (!this.wrapper) return;
     const st = this.wrapper.style;
+    st.right = 'auto';
+    st.bottom = 'auto';
     st.left = '-10000px';
     st.top = '0px';
     st.width = '240px';
@@ -177,6 +181,27 @@ export class YouTubeBackend {
   }
 
   onScreen = false;
+
+  /**
+   * Small corner window (PiP style). The player must stay on screen: a fully
+   * off-screen iframe gets throttled and the audio stalls.
+   */
+  dockMini() {
+    if (!this.wrapper) return;
+    const st = this.wrapper.style;
+    st.left = 'auto';
+    st.right = '10px';
+    st.top = 'auto';
+    st.bottom = '132px';
+    st.width = '104px';
+    st.height = '59px';
+    st.opacity = '0.92';
+    st.zIndex = '35';
+    st.pointerEvents = 'none';
+    st.borderRadius = '10px';
+    st.overflow = 'hidden';
+    this.onScreen = true;
+  }
 
   /** Real playback probe for the self-test: does the embed actually roll? */
   async trial(videoId: string): Promise<{ rolling: boolean; state: number; ready: boolean }> {

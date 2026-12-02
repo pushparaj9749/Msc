@@ -116,8 +116,12 @@ export function personalSeeds(): Array<{ label: string; query: string }> {
 
 async function rowFrom(label: string, query: string, exclude: Set<string>): Promise<RecoRow | null> {
   try {
-    const found = await searchTracks(query, 14);
-    const tracks = found.filter((t) => t.id && !exclude.has(t.id)).slice(0, 12);
+    const found = await searchTracks(query, 20);
+    // YouTube search happily returns 40-minute "jukebox" compilations; a
+    // recommendation row should hand you songs, not a two-hour video.
+    const singles = found.filter((t) => (t.duration ?? 0) >= 90 && (t.duration ?? 0) <= 900);
+    const pool = singles.length >= 5 ? singles : found;
+    const tracks = pool.filter((t) => t.id && !exclude.has(t.id)).slice(0, 12);
     if (!tracks.length) return null;
     tracks.forEach((t) => exclude.add(t.id));
     return { id: `${label}:${query}`, label, sub: query, tracks };

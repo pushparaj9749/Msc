@@ -54,14 +54,30 @@ export function NowPlaying() {
   const [toast, setToast] = useState<string | null>(null);
   const lyricRef = useRef<HTMLDivElement>(null);
   const embedSlot = useRef<HTMLDivElement>(null);
+  const [embedH, setEmbedH] = useState(0);
 
-  // When we fall back to YouTube's own player, put it *on screen*: Chromium
-  // throttles off-screen iframes, and a throttled iframe is a silent one.
+  const activePreset = useMemo(() => PRESETS.find((p) => p.id === presetId), [presetId]);
+
+  // When we fall back to YouTube's own player, put it *on screen* — Chromium
+  // throttles off-screen iframes, and a throttled iframe is a silent one. The
+  // slot is a real 16:9 card so the player never floats over the whole screen.
   useEffect(() => {
     if (backend !== 'yt') {
+      setEmbedH(0);
       youtube.hide();
       return;
     }
+
+    const size = () => {
+      const el = embedSlot.current;
+      if (!el || !el.parentElement) return 0;
+      const width = el.parentElement.clientWidth;
+      if (width < 40) return 0;
+      const h = Math.min(Math.round((width * 9) / 16), Math.round(window.innerHeight * 0.42));
+      setEmbedH(h);
+      return h;
+    };
+
     const place = () => {
       const el = embedSlot.current;
       if (!el) return;
@@ -69,27 +85,28 @@ export function NowPlaying() {
       if (r.width < 40 || r.height < 30) return;
       youtube.showIn({ left: r.left, top: r.top, width: r.width, height: r.height });
     };
+
+    size();
     void youtube.preload().then(place);
     place();
-    const id = window.setInterval(place, 600);
-    window.addEventListener('resize', place);
+    const id = window.setInterval(place, 500);
+    const onResize = () => {
+      size();
+      window.setTimeout(place, 60);
+    };
+    window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
     window.addEventListener('scroll', place, true);
     return () => {
       window.clearInterval(id);
-      window.removeEventListener('resize', place);
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
       window.removeEventListener('scroll', place, true);
+      // leaving the player screen: shrink to a corner window instead of hiding,
+      // so the audio keeps running instead of being throttled away
+      if (usePlayer.getState().backend === 'yt') youtube.dockMini();
     };
   }, [backend]);
-
-  const activePreset = useMemo(() => PRESETS.find((p) => p.id === presetId), [presetId]);
-
-  useEffect(() => {
-    localStorage.setItem('aw-scene', scene);
-  }, [scene]);
-
-  useEffect(() => {
-    if (sheet === 'lyrics' && features.lyrics && !lyrics.length) void loadLyrics();
-  }, [sheet, features.lyrics]);
 
   useEffect(() => {
     if (!current) return;
@@ -147,19 +164,28 @@ export function NowPlaying() {
 
   return (
     <div className="relative mx-auto flex h-full w-full max-w-[560px] flex-col gap-3 pb-2">
-      {/* ── giant visual stage ────────────────────────────── */}
-      <div className="relative flex-1 overflow-hidden rounded-[28px] border border-line/70 bg-black/60" style={{ minHeight: '48vh' }}>
-        {backend === 'yt' && (
+      {/* ── YouTube player (embed mode): a real 16:9 card ─────────── */}
+      {backend === 'yt' && (
+        <div className="shrink-0">
           <div
             ref={embedSlot}
-            className="absolute inset-x-0 top-0 z-20 aspect-video max-h-[62%] w-full bg-black"
+            className="relative w-full overflow-hidden rounded-[20px] border border-line/70 bg-black"
+            style={embedH ? { height: embedH } : { aspectRatio: '16 / 9' }}
             aria-label="YouTube player"
           />
-        )}
+          <p className="mt-1 flex items-center gap-1.5 px-1 text-[10px] leading-snug text-muted">
+            <Icon name="wave" size={11} className="text-accent" />
+            YouTube player · 8D &amp; presets ke liye direct stream chahiye — app background me try karti rehti hai
+          </p>
+        </div>
+      )}
 
-        {backend === 'yt' ? (
-          <div className="pointer-events-none absolute inset-x-0 top-[calc(min(56.25vw,62%))] bottom-0 bg-gradient-to-b from-black/85 via-black/55 to-transparent" />
-        ) : features.visualizer ? (
+      {/* ── giant visual stage ────────────────────────────── */}
+      <div
+        className="relative min-h-0 flex-1 overflow-hidden rounded-[28px] border border-line/70 bg-black/60"
+        style={{ minHeight: backend === 'yt' ? '30vh' : '48vh' }}
+      >
+        {features.visualizer ? (
           <>
             <Visualizer scene={scene} className="absolute inset-0" />
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />

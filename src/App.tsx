@@ -39,6 +39,7 @@ export default function App() {
     toggle,
     sleepEndsAt,
     setSleep,
+    backend,
     volume,
     lastSaved,
     setQueue,
@@ -111,6 +112,17 @@ export default function App() {
   useEffect(() => {
     void syncMediaSession(current ? { title: current.title, artist: current.artist } : null, playing);
   }, [current?.id, playing]);
+
+  // Keep the YouTube player on screen in the right shape: full card on the
+  // player tab, small corner window everywhere else (off-screen iframes get
+  // throttled and the audio stalls), completely gone for direct streams.
+  useEffect(() => {
+    if (backend !== 'yt') {
+      youtube.hide();
+      return;
+    }
+    if (view !== 'player') youtube.dockMini();
+  }, [backend, view]);
 
   // Coming back to the app: make sure the audio clock is running again.
   useEffect(() => {
@@ -289,7 +301,7 @@ export default function App() {
           <div className="px-1 pt-2 text-[10px] leading-relaxed text-muted/70">
             YouTube only · no DB
             <br />
-            ₹0 · v0.7.0
+            ₹0 · v0.7.1
           </div>
         </div>
       </aside>
