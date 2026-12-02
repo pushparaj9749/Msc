@@ -14,7 +14,7 @@ import {
 import { NEUTRAL, byId as presetById, type Preset } from './lib/presets';
 import { THEMES, applyTheme, type Theme } from './lib/themes';
 import { applyTypography } from './lib/type';
-import { resolveAudio, resolveMeta, fetchLyrics, type Track, type LyricLine } from './lib/api';
+import { resolveAudio, resolveMeta, fetchLyrics, prefetchAudio, type Track, type LyricLine } from './lib/api';
 
 export type View = 'home' | 'player' | 'library' | 'tools' | 'settings' | 'themes' | 'presets';
 
@@ -103,7 +103,7 @@ type PlayerState = {
   /** hold-to-compare: true routes raw audio around the DSP. */
   abCompare: (on: boolean) => void;
   /** try to move the current track from the embed onto a direct stream */
-  tryDsp: (force?: boolean) => Promise<void>;
+  tryDsp: (force?: boolean, silent?: boolean) => Promise<void>;
 
   queue: Track[];
   index: number;
@@ -223,7 +223,7 @@ export const usePlayer = create<PlayerState>()(
         set({ preset, presetTune, tuned: true });
       },
       abCompare: (on) => setAllModes(on ? 'safe' : 'studio'),
-      tryDsp: async (force = false) => {
+      tryDsp: async (force = false, silent = false) => {
         const s = get();
         if (!s.current || s.backend === 'audio' || dspTrying) return;
         // never hammer the mirrors once a track has already refused to give a
@@ -232,7 +232,7 @@ export const usePlayer = create<PlayerState>()(
         dspTrying = true;
         // keep the song where it was instead of starting over
         const resumeAt = Math.max(0, youtube.currentTime || s.position || 0);
-        set({ loading: true, error: null });
+        if (!silent) set({ loading: true, error: null });
         try {
           // warms the stream cache + proves it is CORS-clean; playIndex then hits it
           await resolveAudio(s.current.id);
@@ -243,7 +243,9 @@ export const usePlayer = create<PlayerState>()(
           if (s.current) dspFailed.add(s.current.id);
           set({
             loading: false,
-            error: 'Direct stream nahi mila — is gaane pe DSP nahi chalega (embed chalu hai).',
+            ...(silent
+              ? {}
+              : { error: 'Direct stream nahi mila — is gaane pe DSP nahi chalega (embed chalu hai).' }),
           });
         } finally {
           dspTrying = false;
@@ -303,6 +305,14 @@ export const usePlayer = create<PlayerState>()(
           youtube.setVolume(get().volume);
           activeDeck().pause();
           set({ backend: 'yt', playing: true, loading: false });
+          // keep looking for a direct stream in the background: that is the
+          // only way this song survives a locked screen with DSP intact
+          scheduleDspRetry(0);
+          {
+            const { queue: q, index: ix } = get();
+            const upcoming = q[(ix + 1) % Math.max(1, q.length)];
+            if (upcoming && upcoming.id !== track.id) prefetchAudio(upcoming.id);
+          }
         };
 
         if (get().playbackMode === 'embed') {
@@ -324,6 +334,13 @@ export const usePlayer = create<PlayerState>()(
           await d.play();
           youtube.stop();
           set({ playing: true, loading: false, backend: 'audio' });
+          window.clearTimeout(dspRetryTimer);
+          // warm the next track while this one plays, so the queue never stalls
+          {
+            const { queue: q, index: ix } = get();
+            const upcoming = q[(ix + 1) % Math.max(1, q.length)];
+            if (upcoming && upcoming.id !== track.id) prefetchAudio(upcoming.id);
+          }
           d.el.onended = () => {
             const { repeat: rep } = get();
             if (rep === 'one') {
@@ -557,6 +574,25 @@ export const usePlayer = create<PlayerState>()(
 let fading = false;
 /** guards the "please find me a direct stream" retry */
 let dspTrying = false;
+let dspRetryTimer = 0;
+
+/**
+ * While a track sits on the YouTube embed we quietly keep looking for a direct
+ * stream: right away, then after 25 s, then after 60 s. Finding one is the only
+ * way the song survives a locked screen with DSP intact.
+ */
+function scheduleDspRetry(attempt = 0) {
+  window.clearTimeout(dspRetryTimer);
+  if (attempt > 2) return;
+  const delay = attempt === 0 ? 6000 : 25000;
+  dspRetryTimer = window.setTimeout(() => {
+    const s = usePlayer.getState();
+    if (s.backend !== 'yt' || !s.playing) return;
+    void s.tryDsp(true, true).then(() => {
+      if (usePlayer.getState().backend !== 'audio') scheduleDspRetry(attempt + 1);
+    });
+  }, delay);
+}
 /** tracks that already refused a direct stream, so we stop asking */
 const dspFailed = new Set<string>();
 

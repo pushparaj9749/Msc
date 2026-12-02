@@ -167,7 +167,8 @@ export function PresetHero({ compact = false }: { compact?: boolean }) {
       {backend === 'yt' ? (
         <div className="mt-2 rounded-lg border border-amber-400/30 bg-amber-400/10 px-2 py-1.5">
           <p className="text-[10.5px] leading-snug text-amber-300">
-            Embed mode — abhi sirf speed lag rahi hai. EQ / 8D / reverb ke liye direct stream chahiye.
+            Embed mode — yahan sirf speed lagti hai, aur <b className="text-amber-200">screen off / minimize pe gaana ruk jayega</b>.
+            Direct stream chahiye: neeche button dabao, ya Settings → Stream servers me apna instance daalo.
           </p>
           <button
             onClick={() => void tryDsp(true)}

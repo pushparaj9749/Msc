@@ -1,3 +1,5 @@
+import { loadServers } from './servers';
+
 /** Free, key-less YouTube access via public Piped / Invidious instances. */
 
 export type Track = {
@@ -36,6 +38,10 @@ const INVIDIOUS = [
   'https://inv.us.projectsegfau.lt',
   'https://invidious.dhusch.de',
 ];
+
+/** User-added instances are tried first — they are the reliable ones. */
+const pipedList = () => [...loadServers(), ...PIPED];
+const invList = () => [...loadServers(), ...INVIDIOUS];
 
 /** Resolve with the first promise that succeeds; reject when all fail. */
 function firstSuccess<T>(tasks: Array<Promise<T>>): Promise<T> {
@@ -146,7 +152,7 @@ export async function searchTracks(query: string, limit = 24): Promise<Track[]> 
   };
 
   // Race the mirrors — first one with results wins (much faster than serial).
-  const tasks = [...PIPED.map(fromPiped), ...INVIDIOUS.map(fromInvidious)].map((f) => f());
+  const tasks = [...pipedList().map(fromPiped), ...invList().map(fromInvidious)].map((f) => f());
   try {
     return await firstSuccess(tasks);
   } catch {
@@ -158,7 +164,7 @@ const metaCache = new Map<string, Track>();
 
 export async function resolveMeta(id: string): Promise<Track> {
   if (metaCache.has(id)) return metaCache.get(id)!;
-  for (const base of [...PIPED, ...INVIDIOUS]) {
+  for (const base of [...pipedList(), ...invList()]) {
     try {
       const isPiped = base.includes('piped') || base.includes('piapi') || base.includes('ggtyler');
       if (isPiped) {
@@ -276,10 +282,10 @@ export async function resolveAudio(id: string): Promise<string> {
   };
 
   const tasks = [
-    ...INVIDIOUS.map((b) => fromProxy(b, 140)),
-    ...INVIDIOUS.map((b) => fromProxy(b, 251)),
-    ...PIPED.map(fromPiped),
-    ...INVIDIOUS.map(fromInvidious),
+    ...invList().map((b) => fromProxy(b, 140)),
+    ...invList().map((b) => fromProxy(b, 251)),
+    ...pipedList().map(fromPiped),
+    ...invList().map(fromInvidious),
   ].map((f) => f());
   try {
     const url = await firstSuccess(tasks);
@@ -288,6 +294,13 @@ export async function resolveAudio(id: string): Promise<string> {
   } catch {
     throw new Error('Direct stream nahi mila — YouTube player se chalayenge.');
   }
+}
+
+/** Warm the cache for an upcoming track without blocking playback. */
+export function prefetchAudio(id: string) {
+  const hit = streamCache.get(id);
+  if (hit && hit.exp > Date.now()) return;
+  void resolveAudio(id).catch(() => {});
 }
 
 /** Synced lyrics via lrclib.net (free, no key). */

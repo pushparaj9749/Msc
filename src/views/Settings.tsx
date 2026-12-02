@@ -4,6 +4,7 @@ import { Icon } from '../components/Icon';
 import { FONT_PAIRS } from '../lib/type';
 import { Toggle } from '../components/Bits';
 import { setAllModes, activeDeck } from '../lib/audio';
+import { loadServers, saveServers, SUGGESTED_SERVERS } from '../lib/servers';
 
 const CATS = ['Audio', 'Visual', 'Tools', 'Play'] as const;
 
@@ -11,6 +12,16 @@ export function Settings() {
   const { features, toggleFeature, setView, theme, preset, presetIntensity, volume, setVolume, playbackMode, setPlaybackMode, fontId, setFont } = usePlayer();
   const [cat, setCat] = useState<(typeof CATS)[number] | 'All'>('All');
   const [mode, setMode] = useState<'studio' | 'safe'>(() => activeDeck().mode);
+  const [servers, setServers] = useState<string[]>(() => loadServers());
+  const [serverInput, setServerInput] = useState('');
+
+  const addServer = (url: string) => {
+    if (!url.trim()) return;
+    const next = saveServers([...servers, url]);
+    setServers(next);
+    setServerInput('');
+  };
+  const dropServer = (url: string) => setServers(saveServers(servers.filter((u) => u !== url)));
 
   const list = useMemo(() => (cat === 'All' ? FEATURES : FEATURES.filter((f) => f.cat === cat)), [cat]);
   const [storageKb] = useState(() => {
@@ -125,6 +136,58 @@ export function Settings() {
                 Aa
               </div>
               <div className="mt-1 text-[9.5px] text-muted">{f.name}</div>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="card p-4">
+        <div className="flex items-center gap-2">
+          <Icon name="cloudRain" size={16} className="text-accent" />
+          <div className="text-[13px] font-semibold">Stream servers</div>
+          <span className="ml-auto text-[10.5px] text-muted">{servers.length}/8</span>
+        </div>
+        <p className="mt-1 text-[11px] leading-snug text-muted">
+          Apna Piped / Invidious instance daalo. Direct stream milne ka chance badhta hai —
+          usse <b className="text-ink">presets aur screen-off playback dono chalu</b> rehte hain.
+        </p>
+
+        <div className="mt-2 flex gap-1.5">
+          <input
+            value={serverInput}
+            onChange={(e) => setServerInput(e.target.value)}
+            placeholder="https://pipedapi.example.com"
+            className="input flex-1 text-[12px]"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+          />
+          <button className="btn px-3" onClick={() => addServer(serverInput)}>
+            <Icon name="plus" size={14} />
+          </button>
+        </div>
+
+        {servers.length > 0 && (
+          <div className="mt-2 space-y-1">
+            {servers.map((u) => (
+              <div key={u} className="flex items-center gap-2 rounded-lg border border-line/70 px-2 py-1.5">
+                <span className="min-w-0 flex-1 truncate text-[11px]">{u}</span>
+                <button onClick={() => dropServer(u)} className="text-muted hover:text-ink">
+                  <Icon name="close" size={13} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="no-scrollbar -mx-1 mt-2 flex gap-1.5 overflow-x-auto px-1">
+          {SUGGESTED_SERVERS.filter((u) => !servers.includes(u)).map((u) => (
+            <button
+              key={u}
+              onClick={() => addServer(u)}
+              className="shrink-0 rounded-full border border-line px-2.5 py-1 text-[10.5px] text-muted hover:text-ink"
+            >
+              + {u.replace('https://', '')}
             </button>
           ))}
         </div>
