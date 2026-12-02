@@ -281,7 +281,7 @@ export default function App() {
           <div className="px-1 pt-2 text-[10px] leading-relaxed text-muted/70">
             YouTube only · no DB
             <br />
-            ₹0 · v0.5.3
+            ₹0 · v0.5.4
           </div>
         </div>
       </aside>

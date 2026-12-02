@@ -2,6 +2,7 @@ package com.ankitwave.app;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -12,6 +13,7 @@ import android.os.PowerManager;
 import android.provider.Settings;
 
 import androidx.core.app.ActivityCompat;
+import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 
 import com.getcapacitor.JSObject;
@@ -74,13 +76,22 @@ public class AwPermissionsPlugin extends Plugin {
     /**
      * granted   → allowed
      * prompt    → we can still show the system dialog
-     * blocked   → denied for good, only Settings can fix it
+     * blocked   → denied for good (or switched off system-wide), only Settings fixes it
      */
     private String notificationState() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return "granted";
-        boolean granted = ContextCompat.checkSelfPermission(
-                getContext(), Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
-        if (granted) return "granted";
+        boolean permissionGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+                || ContextCompat.checkSelfPermission(
+                        getContext(), Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+
+        boolean enabled = true;
+        try {
+            enabled = NotificationManagerCompat.from(getContext()).areNotificationsEnabled();
+        } catch (Exception ignored) {
+            /* older WebView / ROM without the notif manager — assume on */
+        }
+
+        if (permissionGranted && enabled) return "granted";
+        if (permissionGranted) return "blocked"; // switched off in system settings
 
         Activity activity = getActivity();
         boolean rationale = activity != null && ActivityCompat.shouldShowRequestPermissionRationale(
@@ -89,12 +100,24 @@ public class AwPermissionsPlugin extends Plugin {
         return "blocked";
     }
 
+    /** Android 9+ has a second, stricter switch: App info → Battery → Restricted. */
+    private boolean backgroundRestricted() {
+        try {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return false;
+            ActivityManager am = (ActivityManager) getContext().getSystemService(Context.ACTIVITY_SERVICE);
+            return am != null && am.isBackgroundRestricted();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     private String batteryState() {
         try {
             PowerManager pm = (PowerManager) getContext().getSystemService(Context.POWER_SERVICE);
-            if (pm != null && pm.isIgnoringBatteryOptimizations(getContext().getPackageName())) {
-                return "granted";
-            }
+            boolean ignoring = pm != null
+                    && pm.isIgnoringBatteryOptimizations(getContext().getPackageName());
+            if (!ignoring && backgroundRestricted()) return "blocked";
+            if (ignoring) return "granted";
             return "prompt";
         } catch (Exception e) {
             return "unsupported";
@@ -109,9 +132,20 @@ public class AwPermissionsPlugin extends Plugin {
             call.resolve(buildStatus());
             return;
         }
-        if ("granted".equals(notificationState())) {
+        String state = notificationState();
+        if ("granted".equals(state)) {
             call.resolve(buildStatus());
             return;
+        }
+        if ("blocked".equals(state)) {
+            // the runtime permission is already granted — the user switched
+            // notifications off in system settings, so only Settings can fix it
+            boolean granted = ContextCompat.checkSelfPermission(
+                    getContext(), Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+            if (granted) {
+                openNotificationSettings(call);
+                return;
+            }
         }
         markAsked();
         requestPermissionForAlias("notifications", call, "notificationsResult");

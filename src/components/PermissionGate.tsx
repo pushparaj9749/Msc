@@ -4,6 +4,7 @@ import {
   askBattery,
   askNotifications,
   needsAttention,
+  openAppSettings,
   openBatterySettings,
   openNotificationSettings,
   permLabel,
@@ -23,6 +24,17 @@ const WHY = {
   battery:
     'Phone app ko background me sula na de. Doze aur MIUI/Realme ke task-killer bina iske gaana band kar dete hain.',
 };
+
+function batteryWhy(state: PermState): string {
+  if (state === 'blocked') {
+    return `${WHY.battery} Phone ne ise “Restricted” kar diya hai — App info → Battery → Unrestricted.`;
+  }
+  return WHY.battery;
+}
+
+function batteryFix(state: PermState) {
+  return state === 'blocked' ? openAppSettings : openBatterySettings;
+}
 
 function StatePill({ state }: { state: PermState }) {
   const ok = state === 'granted';
@@ -156,11 +168,11 @@ export function PermissionSheet({ open, onClose }: { open: boolean; onClose: () 
           <PermRow
             icon="battery"
             title="Battery — bina restriction"
-            desc={WHY.battery}
+            desc={batteryWhy(state('battery'))}
             state={state('battery')}
             busy={busy === 'battery' || busy === 'both'}
             onAsk={() => void askOne('battery')}
-            onSettings={() => void openBatterySettings()}
+            onSettings={() => void batteryFix(state('battery'))()}
           />
         </div>
 
@@ -245,11 +257,11 @@ export function PermissionsCard() {
         <PermRow
           icon="battery"
           title="Battery — bina restriction"
-          desc={WHY.battery}
+          desc={batteryWhy(state('battery'))}
           state={state('battery')}
           busy={busy === 'battery'}
           onAsk={() => void ask('battery')}
-          onSettings={() => void openBatterySettings()}
+          onSettings={() => void batteryFix(state('battery'))()}
         />
       </div>
 

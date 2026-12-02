@@ -27,11 +27,19 @@ se kaam nahi chalta — user se poochna padta hai. Native side:
 
 ## Blocked ho gaya to?
 
+`Blocked` sirf "Do not ask again" se nahi aata — teen aur halat bhi pakdi jaati hain:
+
+- runtime permission granted hai par **system settings me notifications off** (`areNotificationsEnabled()` false) → media notification chhup jaata hai.
+- Android 9+ ka **"Background restricted"** switch on hai (`isBackgroundRestricted()`) → app background se foreground service start hi nahi kar sakti.
+
+Dono par app `Blocked` dikhata hai, taaki dialog dikhaake time waste na ho.
+
 Android "Do not ask again" ke baad dialog band kar deta hai. App tab
 `Blocked` dikhata hai aur seedha relevant settings screen kholta hai:
 
 - Notifications → *App notification settings*
-- Battery → *Battery optimization list*
+- Battery → *App info* (Battery → Unrestricted) — ya *battery optimization list*,
+  agar sirf Doze wali optimization on hai
 
 Xiaomi / Realme / Vivo par extra step: **Settings → Apps → AnkitWave 09D →
 Battery → No restrictions**, aur **Autostart** on.
