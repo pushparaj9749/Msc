@@ -291,6 +291,7 @@ export const usePlayer = create<PlayerState>()(
         const track = queue[i];
         if (!usable(track)) return;
 
+        const mode = get().playbackMode;
         set({ loading: true, error: null, index: i, current: track, position: 0, duration: track.duration || 0, lyrics: [] });
 
         // Never leave the user staring at "Loading stream…" forever: if nothing
@@ -305,7 +306,22 @@ export const usePlayer = create<PlayerState>()(
           }
         }, 20000);
 
-        const startEmbed = async () => {
+        const recordHistory = () =>
+          set((s) =>
+            s.history[0]?.id === track.id
+              ? { history: s.history }
+              : { history: [track, ...s.history.filter((h) => h.id !== track.id)].slice(0, 60) },
+          );
+
+        const prefetchNext = () => {
+          const { queue: q, index: ix } = get();
+          const upcoming = q[(ix + 1) % Math.max(1, q.length)];
+          if (upcoming && upcoming.id !== track.id) prefetchAudio(upcoming.id);
+        };
+
+        /* ── the official YouTube player ─────────────────────────────── */
+
+        const wireEmbed = () => {
           youtube.onEnded = () => {
             const st = get();
             if (st.repeat === 'one') {
@@ -316,128 +332,153 @@ export const usePlayer = create<PlayerState>()(
             void st.next();
           };
           youtube.onError = (code) => {
+            const st = get();
             set({
               error:
                 code === 150 || code === 101
-                  ? 'Yeh video owner ne embed block kiya hai — doosra gaana try karo.'
-                  : 'YouTube player ne yeh gaana nahi chalaya.',
+                  ? 'Yeh video owner ne embed block kiya hai — agla gaana chala rahe hain.'
+                  : 'YouTube player ne yeh gaana nahi chalaya — agla try karte hain.',
               playing: false,
               loading: false,
             });
+            // never dead-end on one blocked video
+            if (st.queue.length > 1) window.setTimeout(() => void get().next(), 900);
           };
-          await youtube.play(track.id);
+        };
+
+        const markEmbedPlaying = () => {
           youtube.setVolume(get().volume);
           activeDeck().pause();
           set({ backend: 'yt', playing: true, loading: false });
+          window.clearTimeout(dspRetryTimer);
           notePlay(track);
-          // keep looking for a direct stream in the background: that is the
-          // only way this song survives a locked screen with DSP intact
-          scheduleDspRetry(0);
-          {
-            const { queue: q, index: ix } = get();
-            const upcoming = q[(ix + 1) % Math.max(1, q.length)];
-            if (upcoming && upcoming.id !== track.id) prefetchAudio(upcoming.id);
-          }
+          recordHistory();
         };
 
-        if (get().playbackMode === 'embed') {
+        /**
+         * Start the embed *synchronously*, inside the tap handler. Android only
+         * allows audible playback from a fresh gesture, and every `await` before
+         * playVideo() burns that gesture — which is why the old flow resolved a
+         * stream first and then produced silence.
+         */
+        let embedStarted = false;
+        if (mode !== 'direct') {
+          wireEmbed();
+          embedStarted = youtube.playSync(track.id);
+          if (embedStarted) markEmbedPlaying();
+        }
+
+        /* ── direct stream, in parallel: a free upgrade, never a blocker ── */
+
+        const upgrade = (async (): Promise<boolean> => {
           try {
-            await startEmbed();
-          } catch (e: any) {
-            set({ loading: false, playing: false, error: e?.message ?? 'Embed playback failed' });
+            const d = activeDeck();
+            if (!d.ctx) await d.init();
+            const url = await resolveAudio(track.id);
+            const st = get();
+            if (st.current?.id !== track.id) return false; // user moved on
+            const resumeAt = embedStarted || st.backend === 'yt' ? youtube.currentTime : st.position;
+            await d.load(url);
+            d.setMode('studio');
+            d.apply(get().preset, get().presetIntensity);
+            await d.play();
+            if (resumeAt > 2) d.seek(resumeAt);
+            youtube.stop();
+            set({ backend: 'audio', playing: true, loading: false });
+            window.clearTimeout(dspRetryTimer);
+            prefetchNext();
+            notePlay(track);
+            recordHistory();
+
+            d.el.onended = () => {
+              const { repeat: rep } = get();
+              if (rep === 'one') {
+                d.seek(0);
+                void d.play();
+                return;
+              }
+              void get().next();
+            };
+            consecutiveFailures = 0;
+            d.el.onerror = () => {
+              set({ loading: false, playing: false });
+              // silent auto-skip on broken sources, but never loop forever
+              if (consecutiveFailures >= 3) {
+                consecutiveFailures = 0;
+                set({ error: 'Kai tracks load nahi hue — network ya proxy issue ho sakta hai.' });
+                return;
+              }
+              consecutiveFailures += 1;
+              setTimeout(() => void get().next(), 400);
+            };
+            // Some Android WebViews pause the media element the moment the app is
+            // backgrounded. If the user did not ask for that, bring it back.
+            d.el.onpause = () => {
+              if (document.visibilityState === 'visible') return;
+              window.setTimeout(() => {
+                const s2 = get();
+                if (!s2.playing || s2.backend !== 'audio') return;
+                const deck = activeDeck();
+                if (deck.el.paused) void deck.play().catch(() => {});
+                if (deck.ctx?.state === 'suspended') void deck.ctx.resume();
+              }, 700);
+            };
+
+            // A CORS-tainted stream plays "silently" — detect that and go back to
+            // the official player instead of pretending everything is fine.
+            window.setTimeout(() => {
+              if (document.visibilityState !== 'visible') return;
+              const s2 = get();
+              if (s2.backend !== 'audio' || !s2.playing) return;
+              const lv = activeDeck().levels();
+              if (lv && lv.level < 0.004 && activeDeck().currentTime > 1.2) {
+                wireEmbed();
+                void startEmbedVerified(track).catch(() => {});
+              }
+            }, 2400);
+
+            return true;
+          } catch {
+            return false;
           }
+        })();
+
+        // 'Embed' mode means "always use YouTube's player" — never upgrade there.
+        const upgraded = mode === 'embed' ? false : await upgrade;
+
+        /* ── nothing playing yet → the verified embed path ─────────────── */
+
+        if (!upgraded && !embedStarted) {
+          if (mode !== 'direct') {
+            try {
+              wireEmbed();
+              await startEmbedVerified(track);
+              notePlay(track);
+              recordHistory();
+              return;
+            } catch (e: any) {
+              set({ loading: false, playing: false, error: e?.message ?? 'Gaana start nahi hua.' });
+              return;
+            }
+          }
+          set({
+            loading: false,
+            playing: false,
+            error: 'Direct stream nahi mila (Direct mode). Playback mode → Auto karo, ya Settings → Self-test chalao.',
+          });
           return;
         }
 
-        try {
-          const d = activeDeck();
-          if (!d.ctx) await d.init();
-          const url = await resolveAudio(track.id);
-          await d.load(url);
-          d.setMode('studio');
-          d.apply(get().preset, get().presetIntensity);
-          await d.play();
-          youtube.stop();
-          set({ playing: true, loading: false, backend: 'audio' });
-          notePlay(track);
-          window.clearTimeout(dspRetryTimer);
-          // warm the next track while this one plays, so the queue never stalls
-          {
-            const { queue: q, index: ix } = get();
-            const upcoming = q[(ix + 1) % Math.max(1, q.length)];
-            if (upcoming && upcoming.id !== track.id) prefetchAudio(upcoming.id);
-          }
-          d.el.onended = () => {
-            const { repeat: rep } = get();
-            if (rep === 'one') {
-              d.seek(0);
-              void d.play();
-              return;
-            }
-            void get().next();
-          };
-          consecutiveFailures = 0;
-          d.el.onerror = () => {
-            set({ loading: false, playing: false });
-            // silent auto-skip on broken sources, but never loop forever
-            if (consecutiveFailures >= 3) {
-              consecutiveFailures = 0;
-              set({ error: 'Kai tracks load nahi hue — network ya proxy issue ho sakta hai.' });
-              return;
-            }
-            consecutiveFailures += 1;
-            setTimeout(() => void get().next(), 400);
-          };
-          // Some Android WebViews pause the media element the moment the app is
-          // backgrounded. If the user did not ask for that, bring it back.
-          d.el.onpause = () => {
-            if (document.visibilityState === 'visible') return;
-            window.setTimeout(() => {
-              const st = get();
-              if (!st.playing || st.backend !== 'audio') return;
-              const deck = activeDeck();
-              if (deck.el.paused) void deck.play().catch(() => {});
-              if (deck.ctx?.state === 'suspended') void deck.ctx.resume();
-            }, 700);
-          };
-
-          // A CORS-tainted stream plays "silently" — detect that and switch to embed.
-          window.setTimeout(() => {
-            // never judge silence while the app is in the background — a hidden
-            // WebView can report an empty analyser and we would wrongly swap
-            // to the YouTube embed (which then cannot play at all).
-            if (document.visibilityState !== 'visible') return;
-            const st = get();
-            if (st.backend !== 'audio' || !st.playing) return;
-            const lv = activeDeck().levels();
-            if (lv && lv.level < 0.004 && activeDeck().currentTime > 1.2) {
-              void startEmbed().catch(() => {});
-            }
-          }, 2200);
-
-          if (!track.duration) {
+        if (!track.duration) {
+          try {
             const meta = await resolveMeta(track.id);
             set((s) => ({
               duration: meta.duration,
               current: s.current ? { ...s.current, duration: meta.duration } : s.current,
             }));
+          } catch {
+            /* duration stays unknown — the player still works */
           }
-          set((s) =>
-            s.history[0]?.id === track.id
-              ? { history: s.history }
-              : { history: [track, ...s.history.filter((h) => h.id !== track.id)].slice(0, 60) },
-          );
-        } catch (e: any) {
-          // Direct stream failed (proxy down / CORS) — fall back to the YouTube embed.
-          if (get().playbackMode !== 'direct') {
-            try {
-              await startEmbed();
-              return;
-            } catch {
-              /* fall through to the error below */
-            }
-          }
-          set({ loading: false, playing: false, error: e?.message ?? 'Track load failed' });
         }
       },
 
@@ -705,6 +746,19 @@ function maybeCrossfade() {
       fading = false;
     }
   })();
+}
+
+/**
+ * Verified embed start: waits for the player to be ready, nudges it until it
+ * really rolls (muted-start ladder lives in youtube.ts) and only then reports
+ * "playing". Throws with a human message when YouTube refuses.
+ */
+async function startEmbedVerified(track: Track): Promise<void> {
+  await youtube.play(track.id);
+  youtube.setVolume(usePlayer.getState().volume);
+  activeDeck().pause();
+  usePlayer.setState({ backend: 'yt', playing: true, loading: false, error: null });
+  scheduleDspRetry(0);
 }
 
 function currentPosition(get: () => PlayerState): number {

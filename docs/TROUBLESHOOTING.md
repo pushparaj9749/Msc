@@ -24,6 +24,24 @@ jaata hai aur har search/stream race me **sabse pehle** try hota hai.
 Same screen pe **Copy** button hai — poori report text me copy ho jaati hai
 (device, har mirror ka ms, direct/embed status). Bas paste kar dena.
 
+## v0.7.0: "pehle bajao, phir sudharo" (embed-first)
+
+Purana flow: stream dhundo (4–20 s) → phir play. Tab tak tap ka gesture khatam ho
+chuka hota tha, aur Android audible playback refuse kar deta tha.
+
+Naya flow:
+
+1. **Tap karte hi** — YouTube ka official player *synchronously* start hota hai
+   (player pehle se preload hai, mute-start ladder backup me). Gaana turant bajta hai.
+2. **Dikhne wala player** — embed on-screen aata hai (Chromium off-screen iframe ko
+   throttle karta hai → silent). `youtube.showIn(rect)` player ko player screen me
+   rakhta hai.
+3. **Background upgrade** — direct stream mila to usi second pe DSP deck pe switch
+   ho jaata hai (position preserve), warna embed chalta rehta hai.
+4. Embed block ho (owner ne embed band kiya) → agla gaana automatically.
+
+Self-test me naya row: **Embed actually plays** (muted 6 s probe, asli state ke saath).
+
 ## v0.6.1: native search + dead-mirror-proof Discovery
 
 `AwStreamPlugin.search()` YouTube ke InnerTube se seedha results laata hai (TV

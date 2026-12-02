@@ -5,6 +5,7 @@ import { Icon } from './components/Icon';
 import { initBackButton, initStatusBar, shareApp } from './lib/native';
 import { applyTypography } from './lib/type';
 import { initMediaSession, syncMediaSession } from './lib/mediaSession';
+import { youtube } from './lib/youtube';
 import { checkPerms, initPermWatch, isNativeShell } from './lib/perms';
 import { PermissionSheet } from './components/PermissionGate';
 import { SelfTest } from './components/SelfTest';
@@ -150,6 +151,9 @@ export default function App() {
     startTicker();
     const onFirst = () => {
       void usePlayer.getState().unlock();
+      // create the YouTube player while we still have a gesture, so a later tap
+      // can start playback synchronously (that is what keeps sound working)
+      void youtube.preload();
       window.removeEventListener('pointerdown', onFirst);
     };
     window.addEventListener('pointerdown', onFirst, { once: true });
@@ -285,7 +289,7 @@ export default function App() {
           <div className="px-1 pt-2 text-[10px] leading-relaxed text-muted/70">
             YouTube only · no DB
             <br />
-            ₹0 · v0.6.1
+            ₹0 · v0.7.0
           </div>
         </div>
       </aside>

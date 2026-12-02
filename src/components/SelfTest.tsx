@@ -213,6 +213,11 @@ export function SelfTest() {
               state={report.embed.ok ? 'ok' : 'bad'}
               detail={`${report.embed.ok ? 'load hua' : 'load nahi hua'} · ${report.embed.ms}ms · ${report.embed.detail}`}
             />
+            <Row
+              label="Embed actually plays"
+              state={report.embedPlay.rolling ? 'ok' : 'bad'}
+              detail={report.embedPlay.detail}
+            />
             {report.cache && (
               <Row
                 label="Track cache"

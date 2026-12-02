@@ -117,6 +117,94 @@ export class YouTubeBackend {
     return st === 1 || st === 3;
   }
 
+  /** Create the player early so a tap never has to wait for onReady. */
+  async preload(): Promise<boolean> {
+    try {
+      await this.ensureHost();
+      return this.ready;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Start playback *inside* the current user gesture — no awaits, no promise
+   * chain. Returns false when the player is not created yet.
+   */
+  playSync(videoId: string): boolean {
+    if (!this.player || !this.ready) return false;
+    try {
+      this.active = true;
+      this.player.unMute?.();
+      if (this.lastVolume != null) this.player.setVolume(this.lastVolume);
+      const current = this.player.getVideoData?.()?.video_id;
+      if (current === videoId) this.player.playVideo();
+      else this.player.loadVideoById(videoId);
+      this.player.playVideo();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Put the real player on screen (visible iframes are never throttled). */
+  showIn(rect: { left: number; top: number; width: number; height: number }) {
+    if (!this.wrapper) return;
+    const st = this.wrapper.style;
+    st.left = `${Math.round(rect.left)}px`;
+    st.top = `${Math.round(rect.top)}px`;
+    st.width = `${Math.round(rect.width)}px`;
+    st.height = `${Math.round(rect.height)}px`;
+    st.opacity = '1';
+    st.zIndex = '40';
+    st.pointerEvents = 'auto';
+    st.borderRadius = '24px';
+    st.overflow = 'hidden';
+    this.onScreen = true;
+  }
+
+  hide() {
+    if (!this.wrapper) return;
+    const st = this.wrapper.style;
+    st.left = '-10000px';
+    st.top = '0px';
+    st.width = '240px';
+    st.height = '135px';
+    st.opacity = '0.02';
+    st.zIndex = '0';
+    st.pointerEvents = 'none';
+    this.onScreen = false;
+  }
+
+  onScreen = false;
+
+  /** Real playback probe for the self-test: does the embed actually roll? */
+  async trial(videoId: string): Promise<{ rolling: boolean; state: number; ready: boolean }> {
+    try {
+      await this.ensureHost();
+      if (!this.player) return { rolling: false, state: -1, ready: false };
+      const wasMuted = false;
+      try {
+        this.player.mute?.();
+      } catch {
+        /* ignore */
+      }
+      this.player.loadVideoById(videoId);
+      this.player.playVideo();
+      const rolling = await this.waitFor(() => this.isRolling(), 6000);
+      const state = this.state;
+      try {
+        if (!wasMuted) this.player.unMute?.();
+        this.player.stopVideo?.();
+      } catch {
+        /* ignore */
+      }
+      return { rolling, state, ready: this.ready };
+    } catch {
+      return { rolling: false, state: -1, ready: false };
+    }
+  }
+
   async play(videoId: string): Promise<void> {
     await this.ensureHost();
     this.active = true;

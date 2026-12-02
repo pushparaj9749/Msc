@@ -53,6 +53,33 @@ export function NowPlaying() {
   const [note, setNote] = useState('');
   const [toast, setToast] = useState<string | null>(null);
   const lyricRef = useRef<HTMLDivElement>(null);
+  const embedSlot = useRef<HTMLDivElement>(null);
+
+  // When we fall back to YouTube's own player, put it *on screen*: Chromium
+  // throttles off-screen iframes, and a throttled iframe is a silent one.
+  useEffect(() => {
+    if (backend !== 'yt') {
+      youtube.hide();
+      return;
+    }
+    const place = () => {
+      const el = embedSlot.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      if (r.width < 40 || r.height < 30) return;
+      youtube.showIn({ left: r.left, top: r.top, width: r.width, height: r.height });
+    };
+    void youtube.preload().then(place);
+    place();
+    const id = window.setInterval(place, 600);
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [backend]);
 
   const activePreset = useMemo(() => PRESETS.find((p) => p.id === presetId), [presetId]);
 
@@ -122,7 +149,17 @@ export function NowPlaying() {
     <div className="relative mx-auto flex h-full w-full max-w-[560px] flex-col gap-3 pb-2">
       {/* ── giant visual stage ────────────────────────────── */}
       <div className="relative flex-1 overflow-hidden rounded-[28px] border border-line/70 bg-black/60" style={{ minHeight: '48vh' }}>
-        {features.visualizer ? (
+        {backend === 'yt' && (
+          <div
+            ref={embedSlot}
+            className="absolute inset-x-0 top-0 z-20 aspect-video max-h-[62%] w-full bg-black"
+            aria-label="YouTube player"
+          />
+        )}
+
+        {backend === 'yt' ? (
+          <div className="pointer-events-none absolute inset-x-0 top-[calc(min(56.25vw,62%))] bottom-0 bg-gradient-to-b from-black/85 via-black/55 to-transparent" />
+        ) : features.visualizer ? (
           <>
             <Visualizer scene={scene} className="absolute inset-0" />
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />

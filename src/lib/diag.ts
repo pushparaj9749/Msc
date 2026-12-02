@@ -7,7 +7,7 @@
  */
 import { loadServers, saveServers } from './servers';
 import { resolveAudio } from './api';
-import { loadYouTubeAPI } from './youtube';
+import { loadYouTubeAPI, youtube } from './youtube';
 import { activeDeck } from './audio';
 import { checkPerms, type PermStatus } from './perms';
 import { canNativeStream, nativeResolveDetailed, nativeSearch, streamCacheInfo } from './stream';
@@ -30,6 +30,7 @@ export type Report = {
   nativeSearch: { available: boolean; ok: boolean; ms: number; detail: string };
   cache: { files: number; bytes: number } | null;
   embed: { ok: boolean; ms: number; detail: string };
+  embedPlay: { rolling: boolean; detail: string };
   mirrors: ProbeRow[];
   perms: PermStatus | null;
   codec: boolean;
@@ -232,6 +233,16 @@ export async function runSelfTest(): Promise<Report> {
   }
   embed.ms = Math.round(performance.now() - eStart);
 
+  // 4b. does the embed *actually play* (not just load)? Muted 6 s probe.
+  const embedPlay = { rolling: false, detail: 'skip' };
+  if (embed.ok) {
+    const t = await youtube.trial(TEST_VIDEO);
+    embedPlay.rolling = t.rolling;
+    embedPlay.detail = t.rolling
+      ? `rolling · state ${t.state} · ready ${t.ready}`
+      : `nahi chala · state ${t.state} · ready ${t.ready}`;
+  }
+
   const [mirrors, perms, cache] = await Promise.all([probeAllMirrors(), checkPerms(true), streamCacheInfo()]);
 
   return {
@@ -244,6 +255,7 @@ export async function runSelfTest(): Promise<Report> {
     nativeSearch: nativeSearchRow,
     cache,
     embed,
+    embedPlay,
     mirrors,
     perms,
     codec: typeof (window as any).MediaSource !== 'undefined',
@@ -272,6 +284,7 @@ export function reportText(r: Report): string {
   L.push(`direct stream ${r.direct.ok ? 'OK' : 'FAIL'} ${r.direct.ms}ms ${r.direct.detail}`);
   if (r.cache) L.push(`cache         ${r.cache.files} files · ${Math.round(r.cache.bytes / 1048576)} MB`);
   L.push(`youtube embed ${r.embed.ok ? 'OK' : 'FAIL'} ${r.embed.ms}ms ${r.embed.detail}`);
+  L.push(`embed plays   ${r.embedPlay.rolling ? 'OK' : 'FAIL'} ${r.embedPlay.detail}`);
   if (r.perms) {
     L.push(`permissions   notifications=${r.perms.notifications} battery=${r.perms.battery}`);
   }

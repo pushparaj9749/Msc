@@ -283,3 +283,13 @@ body.sleep-mode::before {
     opacity: 1;
   }
 }
+
+/* the official YouTube player is parked as a fixed box; it must fill it */
+#yt-host,
+#yt-host > div,
+#yt-host iframe {
+  width: 100% !important;
+  height: 100% !important;
+  border: 0 !important;
+  display: block;
+}
