@@ -3,6 +3,7 @@ import { usePlayer } from '../store';
 import { searchTracks, type Track } from '../lib/api';
 import { Icon } from '../components/Icon';
 import { EmptyState, SectionTitle, TrackRow, TrackArt, fmt } from '../components/Bits';
+import { SmartRows } from '../components/SmartRows';
 
 const SUGGESTIONS = [
   'Arijit Singh hits',
@@ -162,6 +163,16 @@ export function Home() {
       </div>
 
       {/* suggestions */}
+      {!results.length && features.smart && (
+        <SmartRows
+          onPlay={(tracks, i) => {
+            setQueue(tracks, i);
+            setView('player');
+          }}
+          onOpenSettings={() => setView('settings')}
+        />
+      )}
+
       {!results.length && (
         <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
           {SUGGESTIONS.map((s) => (

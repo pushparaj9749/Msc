@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { usePlayer, FEATURES } from '../store';
 import { Icon } from '../components/Icon';
 import { FONT_PAIRS } from '../lib/type';
@@ -6,6 +6,8 @@ import { Toggle } from '../components/Bits';
 import { setAllModes, activeDeck } from '../lib/audio';
 import { loadServers, saveServers, SUGGESTED_SERVERS } from '../lib/servers';
 import { PermissionsCard } from '../components/PermissionGate';
+import { purgeStreamCache, streamCacheInfo } from '../lib/stream';
+import { tasteSummary } from '../lib/taste';
 
 const CATS = ['Audio', 'Visual', 'Tools', 'Play'] as const;
 
@@ -14,6 +16,7 @@ export function Settings() {
   const [cat, setCat] = useState<(typeof CATS)[number] | 'All'>('All');
   const [mode, setMode] = useState<'studio' | 'safe'>(() => activeDeck().mode);
   const [servers, setServers] = useState<string[]>(() => loadServers());
+  const [cacheMb, setCacheMb] = useState<number | null>(null);
   const [serverInput, setServerInput] = useState('');
 
   const addServer = (url: string) => {
@@ -23,6 +26,10 @@ export function Settings() {
     setServerInput('');
   };
   const dropServer = (url: string) => setServers(saveServers(servers.filter((u) => u !== url)));
+
+  useEffect(() => {
+    void streamCacheInfo().then((c) => setCacheMb(c ? Math.round((c.bytes / 1048576) * 10) / 10 : null));
+  }, []);
 
   const list = useMemo(() => (cat === 'All' ? FEATURES : FEATURES.filter((f) => f.cat === cat)), [cat]);
   const [storageKb] = useState(() => {
@@ -278,6 +285,50 @@ export function Settings() {
 
         <div className="flex items-center justify-between gap-3 px-4 py-3">
           <div>
+            <div className="text-[13px] font-medium">Stream cache</div>
+            <div className="text-[11.5px] text-muted">
+              {cacheMb === null
+                ? 'Sirf APK me — mirror fail hone par gaana yahan save hota hai'
+                : `${cacheMb} MB · mirror fail ho to yahan se offline chalta hai`}
+            </div>
+          </div>
+          <button
+            className="btn px-3 py-1.5 text-[12px]"
+            onClick={async () => {
+              await purgeStreamCache();
+              setCacheMb(0);
+            }}
+          >
+            Clear
+          </button>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 px-4 py-3">
+          <div>
+            <div className="text-[13px] font-medium">Taste model</div>
+            <div className="text-[11.5px] text-muted">
+              {(() => {
+                const t = tasteSummary();
+                return `${t.plays} plays · ${t.artists} artists · top: ${t.top} · sab phone me`;
+              })()}
+            </div>
+          </div>
+          <button
+            className="btn px-3 py-1.5 text-[12px]"
+            onClick={() => {
+              if (confirm('Taste model reset? Suggestions phir se shuru se banenge.')) {
+                localStorage.removeItem('aw-taste-v1');
+                localStorage.removeItem('aw-reco-v2');
+                location.reload();
+              }
+            }}
+          >
+            Reset
+          </button>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 px-4 py-3">
+          <div>
             <div className="text-[13px] font-medium">Backup / Restore</div>
             <div className="text-[11.5px] text-muted">Settings, favourites, notes — JSON export</div>
           </div>
@@ -311,7 +362,7 @@ export function Settings() {
           <img src="/icons/icon-192.png" alt="AnkitWave 09D" className="h-12 w-12 rounded-xl" />
           <div>
             <div className="text-[14px] font-semibold">AnkitWave 09D</div>
-            <div className="text-[11.5px] text-muted">v0.5.5 · YouTube only · no database · ₹0</div>
+            <div className="text-[11.5px] text-muted">v0.6.0 · YouTube only · no database · ₹0</div>
           </div>
         </div>
         <p className="mt-3 text-[11.5px] leading-relaxed text-muted">

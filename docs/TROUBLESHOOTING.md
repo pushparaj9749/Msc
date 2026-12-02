@@ -7,7 +7,8 @@ layer alag check karta hai, isliye guess karne ki zarurat nahi padti.
 |---|---|---|
 | **Beep** | App ka audio engine, seedha master bus se 528 Hz tone | Phone/WebView audio block kar raha hai — media volume, silent mode, DND |
 | **Internet** | `youtube.com` tak reachability | Wi-Fi / data band, ya captive portal |
-| **Direct stream** | `resolveAudio()` — poore mirror race ka nateejah | Saare Piped/Invidious dead hain (aajkal aam baat hai) |
+| **Native stream** | Native InnerTube resolver (APK only) | `AwStream.resolve()` ne YouTube se audio URL liya — mirror ki zarurat nahi |
+| **Direct stream** | `resolveAudio()` — poore mirror + native race ka nateejah | Sab fail ho to embed bachta hai |
 | **YouTube embed** | IFrame API load + `YT.Player` | YouTube block / slow network — embed hi nahi bana |
 | **Mirrors** | Har instance ko `/streams/…` ya `/api/v1/videos/…` se poocha | Kaunsa mirror zinda hai, kaunsa nahi — live list |
 | **Permissions** | notifications + battery state | Screen-off playback ka khatra |
@@ -22,6 +23,18 @@ jaata hai aur har search/stream race me **sabse pehle** try hota hai.
 
 Same screen pe **Copy** button hai — poori report text me copy ho jaati hai
 (device, har mirror ka ms, direct/embed status). Bas paste kar dena.
+
+## v0.6.0: native resolver + cache (APK)
+
+`googlevideo.com` audio URLs WebView ke liye CORS-clean nahi hote, isliye:
+
+1. `AwStreamPlugin` YouTube ke InnerTube endpoint se audio URL nikalta hai
+   (ANDROID → IOS → WEB_EMBEDDED → TV clients, jo pehle chale).
+2. URL CORS-clean ho to seedha stream.
+3. Warna audio **app cache** me download hota hai aur local file ki tarah chalta
+   hai — DSP, seek, screen-off sab chalta rehta hai. Player bar me progress dikhta
+   hai (`Stream cache ho raha hai… 45%`).
+4. Cache 160 MB / 42 MB-per-track pe capped, Settings → Stream cache se clear.
 
 ## Playback ke teen layers (yaad rakhne layak)
 

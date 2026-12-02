@@ -15,6 +15,7 @@ import { NEUTRAL, byId as presetById, type Preset } from './lib/presets';
 import { THEMES, applyTheme, type Theme } from './lib/themes';
 import { applyTypography } from './lib/type';
 import { resolveAudio, resolveMeta, fetchLyrics, prefetchAudio, type Track, type LyricLine } from './lib/api';
+import { notePlay } from './lib/taste';
 
 export type View = 'home' | 'player' | 'library' | 'tools' | 'settings' | 'themes' | 'presets';
 
@@ -37,7 +38,8 @@ export type FeatureId =
   | 'recovery'
   | 'guess'
   | 'karaoke'
-  | 'crossfade';
+  | 'crossfade'
+  | 'smart';
 
 export type FeatureMeta = {
   id: FeatureId;
@@ -68,6 +70,7 @@ export const FEATURES: FeatureMeta[] = [
   { id: 'recovery', name: 'Gaana Recovery', desc: 'Resume the exact second after a crash.', icon: 'history', cat: 'Tools' },
   { id: 'guess', name: 'Guess The Song', desc: 'Party quiz with typo-proof fuzzy answers.', icon: 'gamepad', cat: 'Play' },
   { id: 'karaoke', name: 'Mic / Karaoke', desc: 'Live sur meter — pitch, cents aur score.', icon: 'mic', cat: 'Audio' },
+  { id: 'smart', name: 'Smart Home', desc: 'Taste ke hisaab se “Aapke liye” rows — naye user ko curated se shuruaat.', icon: 'sparkles', cat: 'Play', hot: true },
   { id: 'crossfade', name: 'Crossfade', desc: 'Dual-deck: next track 6s pehle fade-in hota hai, zero gap.', icon: 'wave', cat: 'Audio', hot: true },
 ];
 
@@ -173,7 +176,10 @@ export const usePlayer = create<PlayerState>()(
       view: 'home',
       setView: (v) => set({ view: v }),
 
-      features: {},
+      // Smart Home is the one exception to the off-by-default rule: suggestions
+      // on Home were an explicit request, so they ship enabled (and stay
+      // switchable in Feature Lab).
+      features: { smart: true },
       toggleFeature: (id) =>
         set((s) => ({ features: { ...s.features, [id]: !s.features[id] } })),
       isOn: (id) => !!get().features[id],
@@ -323,6 +329,7 @@ export const usePlayer = create<PlayerState>()(
           youtube.setVolume(get().volume);
           activeDeck().pause();
           set({ backend: 'yt', playing: true, loading: false });
+          notePlay(track);
           // keep looking for a direct stream in the background: that is the
           // only way this song survives a locked screen with DSP intact
           scheduleDspRetry(0);
@@ -352,6 +359,7 @@ export const usePlayer = create<PlayerState>()(
           await d.play();
           youtube.stop();
           set({ playing: true, loading: false, backend: 'audio' });
+          notePlay(track);
           window.clearTimeout(dspRetryTimer);
           // warm the next track while this one plays, so the queue never stalls
           {

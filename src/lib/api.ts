@@ -1,4 +1,5 @@
 import { loadServers } from './servers';
+import { canNativeStream, nativeDownload, nativeResolve } from './stream';
 
 /** Free, key-less YouTube access via public Piped / Invidious instances. */
 
@@ -281,7 +282,30 @@ export async function resolveAudio(id: string): Promise<string> {
     }
   };
 
+  /**
+   * Native InnerTube resolver — no mirrors, no CORS. When the URL is readable by
+   * the WebView we stream it directly; otherwise the audio is cached to disk and
+   * played as a same-origin file (still DSP, still screen-off playback).
+   */
+  const fromNative = () => async (): Promise<string> => {
+    const audio = await nativeResolve(id);
+    if (!audio) throw new Error('native: no formats');
+    // googlevideo never sends CORS headers — do not waste 2 s probing it
+    const isGoogleVideo = /googlevideo\.com/.test(audio.url);
+    if (!isGoogleVideo) {
+      try {
+        return await playable(audio.url);
+      } catch {
+        /* fall through to the cached copy */
+      }
+    }
+    const local = await nativeDownload(id, audio);
+    if (!local) throw new Error('native: download failed');
+    return local;
+  };
+
   const tasks = [
+    ...(canNativeStream() ? [fromNative()] : []),
     ...invList().map((b) => fromProxy(b, 140)),
     ...invList().map((b) => fromProxy(b, 251)),
     ...pipedList().map(fromPiped),

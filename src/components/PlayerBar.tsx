@@ -3,6 +3,7 @@ import { Icon } from './Icon';
 import { TrackArt, fmt } from './Bits';
 import { tap } from '../lib/native';
 import { needsAttention, usePerms } from '../lib/perms';
+import { usePrep } from '../lib/stream';
 
 export function PlayerBar() {
   const {
@@ -32,6 +33,7 @@ export function PlayerBar() {
   // Screen-off playback silently dies without notifications + battery freedom.
   const perms = usePerms();
   const permWarn = playing && needsAttention(perms);
+  const prep = usePrep();
 
   // Always render: an invisible player is how apps end up with "no play button".
   if (!current) {
@@ -109,7 +111,11 @@ export function PlayerBar() {
           <div className="min-w-0">
             <div className="truncate text-[13px] font-semibold">{current.title}</div>
             <div className="truncate text-[11px] text-muted">
-              {loading ? 'Loading stream…' : current.artist}
+              {loading && prep !== null
+                ? `Stream cache ho raha hai… ${prep}%`
+                : loading
+                  ? 'Loading stream…'
+                  : current.artist}
             </div>
           </div>
         </button>

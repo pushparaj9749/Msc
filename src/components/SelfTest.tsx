@@ -186,6 +186,15 @@ export function SelfTest() {
               detail={`${report.audioCtx}${report.decode ? '' : ' · decode fail'}`}
             />
             <Row
+              label="Native stream (no mirror)"
+              state={!report.nativeStream.available ? 'idle' : report.nativeStream.ok ? 'ok' : 'bad'}
+              detail={
+                !report.nativeStream.available
+                  ? 'sirf Android APK me — browser me nahi'
+                  : `${report.nativeStream.ok ? 'InnerTube OK' : 'fail'} · ${report.nativeStream.ms}ms · ${report.nativeStream.detail}`
+              }
+            />
+            <Row
               label="Direct stream (DSP)"
               state={report.direct.ok ? 'ok' : 'bad'}
               detail={`${report.direct.ok ? 'mil gaya' : 'nahi mila'} · ${report.direct.ms}ms · ${report.direct.detail}`}
@@ -195,6 +204,13 @@ export function SelfTest() {
               state={report.embed.ok ? 'ok' : 'bad'}
               detail={`${report.embed.ok ? 'load hua' : 'load nahi hua'} · ${report.embed.ms}ms · ${report.embed.detail}`}
             />
+            {report.cache && (
+              <Row
+                label="Track cache"
+                state={report.cache.files > 0 ? 'ok' : 'idle'}
+                detail={`${report.cache.files} files · ${Math.round(report.cache.bytes / 1048576)} MB (offline replay ke liye)`}
+              />
+            )}
             {report.perms && report.perms.native && (
               <Row
                 label="Permissions"

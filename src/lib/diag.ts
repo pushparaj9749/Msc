@@ -10,6 +10,7 @@ import { resolveAudio } from './api';
 import { loadYouTubeAPI } from './youtube';
 import { activeDeck } from './audio';
 import { checkPerms, type PermStatus } from './perms';
+import { canNativeStream, nativeResolve, streamCacheInfo } from './stream';
 
 export type ProbeRow = {
   name: string;
@@ -25,6 +26,8 @@ export type Report = {
   audioCtx: string;
   decode: boolean;
   direct: { ok: boolean; ms: number; detail: string };
+  nativeStream: { available: boolean; ok: boolean; ms: number; detail: string };
+  cache: { files: number; bytes: number } | null;
   embed: { ok: boolean; ms: number; detail: string };
   mirrors: ProbeRow[];
   perms: PermStatus | null;
@@ -173,6 +176,24 @@ export async function runSelfTest(): Promise<Report> {
     audioCtx = `fail: ${e?.message ?? 'unknown'}`;
   }
 
+  // 2b. native resolver (no mirrors, no CORS)
+  const nativeStream = { available: canNativeStream(), ok: false, ms: 0, detail: 'web build — not available' };
+  if (nativeStream.available) {
+    const nStart = performance.now();
+    try {
+      const a = await withTimeout(nativeResolve(TEST_VIDEO), 12000);
+      if (a) {
+        nativeStream.ok = true;
+        nativeStream.detail = `itag ${a.itag} · ${a.client} · ${Math.round((a.bytes || 0) / 1024)} KB`;
+      } else {
+        nativeStream.detail = 'koi audio format nahi mila';
+      }
+    } catch (e: any) {
+      nativeStream.detail = e?.message === 'timeout' ? 'timeout 12s' : e?.message ?? 'fail';
+    }
+    nativeStream.ms = Math.round(performance.now() - nStart);
+  }
+
   // 3. direct stream (the DSP path)
   const direct = { ok: false, ms: 0, detail: '' };
   const dStart = performance.now();
@@ -197,7 +218,7 @@ export async function runSelfTest(): Promise<Report> {
   }
   embed.ms = Math.round(performance.now() - eStart);
 
-  const [mirrors, perms] = await Promise.all([probeAllMirrors(), checkPerms(true)]);
+  const [mirrors, perms, cache] = await Promise.all([probeAllMirrors(), checkPerms(true), streamCacheInfo()]);
 
   return {
     at: new Date().toLocaleString(),
@@ -205,6 +226,8 @@ export async function runSelfTest(): Promise<Report> {
     audioCtx,
     decode: canDecode(),
     direct,
+    nativeStream,
+    cache,
     embed,
     mirrors,
     perms,
@@ -229,7 +252,9 @@ export function reportText(r: Report): string {
   L.push('');
   L.push(`internet      ${r.online ? 'OK' : 'FAIL'}`);
   L.push(`audio engine  ${r.audioCtx}${r.decode ? '' : ' (decode FAIL)'}`);
+  L.push(`native stream ${r.nativeStream.ok ? 'OK' : 'FAIL'} ${r.nativeStream.ms}ms ${r.nativeStream.detail}`);
   L.push(`direct stream ${r.direct.ok ? 'OK' : 'FAIL'} ${r.direct.ms}ms ${r.direct.detail}`);
+  if (r.cache) L.push(`cache         ${r.cache.files} files · ${Math.round(r.cache.bytes / 1048576)} MB`);
   L.push(`youtube embed ${r.embed.ok ? 'OK' : 'FAIL'} ${r.embed.ms}ms ${r.embed.detail}`);
   if (r.perms) {
     L.push(`permissions   notifications=${r.perms.notifications} battery=${r.perms.battery}`);
