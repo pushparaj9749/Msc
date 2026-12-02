@@ -53,7 +53,7 @@ body {
   margin: 0;
   background: var(--surface);
   color: var(--ink);
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: var(--font-ui, 'Inter'), system-ui, sans-serif;
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -171,7 +171,7 @@ body::before {
   }
 
   .title-xl {
-    font-family: 'Sora', sans-serif;
+    font-family: var(--font-display, 'Sora'), sans-serif;
     font-weight: 700;
     letter-spacing: -0.03em;
     color: var(--ink);

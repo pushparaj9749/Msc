@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 import { usePlayer, FEATURES } from '../store';
 import { Icon } from '../components/Icon';
+import { FONT_PAIRS } from '../lib/type';
 import { Toggle } from '../components/Bits';
 import { setAllModes, activeDeck } from '../lib/audio';
 
 const CATS = ['Audio', 'Visual', 'Tools', 'Play'] as const;
 
 export function Settings() {
-  const { features, toggleFeature, setView, theme, preset, presetIntensity, volume, setVolume, playbackMode, setPlaybackMode } = usePlayer();
+  const { features, toggleFeature, setView, theme, preset, presetIntensity, volume, setVolume, playbackMode, setPlaybackMode, fontId, setFont } = usePlayer();
   const [cat, setCat] = useState<(typeof CATS)[number] | 'All'>('All');
   const [mode, setMode] = useState<'studio' | 'safe'>(() => activeDeck().mode);
 
@@ -101,6 +102,33 @@ export function Settings() {
           </div>
           <Icon name="chevronRight" size={16} className="text-muted" />
         </button>
+
+      <div className="card p-4">
+        <div className="flex items-center gap-2">
+          <Icon name="text" size={16} className="text-accent" />
+          <div className="text-[13px] font-semibold">Typography</div>
+          <span className="ml-auto text-[10.5px] text-muted">{FONT_PAIRS.find((f) => f.id === fontId)?.note}</span>
+        </div>
+        <div className="no-scrollbar -mx-1 mt-2.5 flex gap-1.5 overflow-x-auto px-1">
+          {FONT_PAIRS.map((f) => (
+            <button
+              key={f.id}
+              onClick={() => setFont(f.id)}
+              className={`shrink-0 rounded-xl border px-3 py-2 text-left transition-colors ${
+                fontId === f.id ? 'border-accent bg-accent/10' : 'border-line hover:border-white/25'
+              }`}
+            >
+              <div
+                className={`text-[15px] leading-none ${fontId === f.id ? 'text-accent' : ''}`}
+                style={{ fontFamily: `'${f.display}', sans-serif` }}
+              >
+                Aa
+              </div>
+              <div className="mt-1 text-[9.5px] text-muted">{f.name}</div>
+            </button>
+          ))}
+        </div>
+      </div>
       </div>
 
       {/* playback */}

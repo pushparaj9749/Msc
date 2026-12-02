@@ -13,6 +13,7 @@ import {
 } from './lib/audio';
 import { NEUTRAL, byId as presetById, type Preset } from './lib/presets';
 import { THEMES, applyTheme, type Theme } from './lib/themes';
+import { applyTypography } from './lib/type';
 import { resolveAudio, resolveMeta, fetchLyrics, type Track, type LyricLine } from './lib/api';
 
 export type View = 'home' | 'player' | 'library' | 'tools' | 'settings' | 'themes' | 'presets';
@@ -55,7 +56,7 @@ export const FEATURES: FeatureMeta[] = [
   { id: 'lyrics', name: 'Synced Lyrics', desc: 'Line-by-line glow via lrclib (no key).', icon: 'text', cat: 'Audio' },
   { id: 'sleep', name: 'Sleep Mode', desc: 'Timer + 90s fade-out + AMOLED blackout.', icon: 'moon', cat: 'Tools' },
   { id: 'pomodoro', name: 'Focus Engine', desc: '25/5 Pomodoro with session playlists.', icon: 'timer', cat: 'Tools' },
-  { id: 'ambience', name: 'Ambience Mixer', desc: 'Rain, café, fire, ocean, train — generated live.', icon: 'cloudRain', cat: 'Audio', hot: true },
+  { id: 'ambience', name: 'Ambience Mixer', desc: '16 real 4-minute loops — rain, ocean, fire, café, forest…', icon: 'cloudRain', cat: 'Audio', hot: true },
   { id: 'slowed', name: 'Slowed / Nightcore', desc: 'One-tap slowed+reverb and nightcore.', icon: 'waveform', cat: 'Audio' },
   { id: 'weather', name: 'Weather Sync', desc: 'Open-Meteo picks the mood for you.', icon: 'sun', cat: 'Play' },
   { id: 'jam', name: 'Jam Sync', desc: 'Peer-to-peer room, same second on every device.', icon: 'users', cat: 'Play' },
@@ -83,6 +84,9 @@ type PlayerState = {
   themeId: string;
   theme: Theme;
   setTheme: (id: string) => void;
+
+  fontId: string;
+  setFont: (id: string) => void;
 
   presetId: string;
   preset: Preset;
@@ -174,6 +178,12 @@ export const usePlayer = create<PlayerState>()(
         const t = THEMES.find((x) => x.id === id) ?? THEMES[0];
         applyTheme(t);
         set({ themeId: t.id, theme: t });
+      },
+
+      fontId: 'classic',
+      setFont: (id) => {
+        applyTypography(id);
+        set({ fontId: id });
       },
 
       presetId: NEUTRAL.id,
@@ -494,7 +504,11 @@ export const usePlayer = create<PlayerState>()(
       setSleep: (min) =>
         set({ sleepMinutes: min, sleepEndsAt: min ? Date.now() + min * 60_000 : null }),
 
-      ambience: { rain: 0, cafe: 0, fire: 0, ocean: 0, train: 0 },
+      ambience: {
+        rain: 0, storm: 0, ocean: 0, wind: 0, fireplace: 0, night: 0,
+        train: 0, cafe: 0, stream: 0, thunder: 0, fan: 0, birds: 0,
+        airplane: 0, underwater: 0, 'rain-window': 0, forest: 0,
+      },
       setAmbience: (key, v) => set((s) => ({ ambience: { ...s.ambience, [key]: v } })),
 
       lastSaved: null,
@@ -505,6 +519,7 @@ export const usePlayer = create<PlayerState>()(
       partialize: (s) => ({
         features: s.features,
         themeId: s.themeId,
+        fontId: s.fontId,
         playbackMode: s.playbackMode,
         presetId: s.presetId,
         presetIntensity: s.presetIntensity,

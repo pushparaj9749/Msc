@@ -3,6 +3,7 @@ import { usePlayer, startTicker, type View } from './store';
 import { activeDeck, setAllVolumes } from './lib/audio';
 import { Icon } from './components/Icon';
 import { initBackButton, initStatusBar, shareApp } from './lib/native';
+import { applyTypography } from './lib/type';
 import { PlayerBar } from './components/PlayerBar';
 import { TrackArt } from './components/Bits';
 import { Splash } from './components/Splash';
@@ -46,6 +47,7 @@ export default function App() {
     const s = usePlayer.getState();
     s.setTheme(s.themeId);
     s.setPreset(s.presetId);
+    applyTypography(s.fontId);
     setAllVolumes(s.volume);
   }, []);
 

@@ -91,6 +91,9 @@ export class AudioEngine {
   /** headroom gain the current preset needs (kept across A/B toggles) */
   private headroom = 1;
   private impulses = new Map<number, AudioBuffer>();
+  /** real recorded-style spaces shipped in the APK (public/audio/ir) */
+  private realIR: Array<AudioBuffer | undefined> = [];
+  private irRequested = false;
   private curves = new Map<number, Float32Array>();
   mode: 'studio' | 'safe' = 'studio';
 
@@ -291,6 +294,7 @@ export class AudioEngine {
     meterSink.connect(ctx.destination);
 
     this.apply(this.preset, this.intensity);
+    void this.preloadIRs();
   }
 
 
@@ -317,9 +321,45 @@ export class AudioEngine {
     return c;
   }
 
+  /** Nearest real space: room 1.1 s → cave 4.6 s. */
+  private static IR_SIZES = [0.1, 0.3, 0.55, 0.78, 1];
+  private static IR_NAMES = ['room', 'studio', 'hall', 'cathedral', 'cave'];
+
+  private async preloadIRs() {
+    if (this.irRequested || !this.ctx) return;
+    this.irRequested = true;
+    const ctx = this.ctx;
+    const base = (import.meta as any).env?.BASE_URL ?? './';
+    await Promise.all(
+      AudioEngine.IR_NAMES.map(async (name, i) => {
+        try {
+          const res = await fetch(`${base}audio/ir/${name}.wav`);
+          if (!res.ok) return;
+          const raw = await res.arrayBuffer();
+          this.realIR[i] = await ctx.decodeAudioData(raw);
+        } catch {
+          /* keep the generated impulse for this slot */
+        }
+      }),
+    );
+    if (this.realIR.some(Boolean)) this.apply(this.preset, this.intensity);
+  }
+
   private impulseFor(size: number): AudioBuffer {
     const ctx = this.ctx!;
     const s = clamp(size, 0, 1);
+    // a real space always beats a synthesised one
+    let best = 0;
+    let bestDist = Infinity;
+    AudioEngine.IR_SIZES.forEach((v, i) => {
+      const d = Math.abs(v - s);
+      if (d < bestDist) {
+        bestDist = d;
+        best = i;
+      }
+    });
+    const real = this.realIR[best];
+    if (real) return real;
     const key = Math.round(s * 10) / 10;
     const hit = this.impulses.get(key);
     if (hit) return hit;
