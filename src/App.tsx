@@ -4,6 +4,7 @@ import { activeDeck, setAllVolumes } from './lib/audio';
 import { Icon } from './components/Icon';
 import { initBackButton, initStatusBar, shareApp } from './lib/native';
 import { applyTypography } from './lib/type';
+import { initMediaSession, syncMediaSession } from './lib/mediaSession';
 import { PlayerBar } from './components/PlayerBar';
 import { TrackArt } from './components/Bits';
 import { Splash } from './components/Splash';
@@ -40,6 +41,44 @@ export default function App() {
     error,
   } = usePlayer();
   const [splash, setSplash] = useState(true);
+
+  // Lock-screen / notification / headset buttons → the same store actions.
+  useEffect(() => {
+    initMediaSession({
+      onPlay: () => {
+        const s = usePlayer.getState();
+        if (!s.playing) void s.toggle();
+      },
+      onPause: () => {
+        const s = usePlayer.getState();
+        if (s.playing) void s.toggle();
+      },
+      onNext: () => void usePlayer.getState().next(),
+      onPrev: () => void usePlayer.getState().prev(),
+      onStop: () => {
+        const s = usePlayer.getState();
+        if (s.playing) void s.toggle();
+      },
+    });
+  }, []);
+
+  // Keep the media notification in step with playback (and keep the
+  // foreground service alive while a track is loaded).
+  useEffect(() => {
+    void syncMediaSession(current ? { title: current.title, artist: current.artist } : null, playing);
+  }, [current?.id, playing]);
+
+  // Coming back to the app: make sure the audio clock is running again.
+  useEffect(() => {
+    const onVis = () => {
+      if (document.visibilityState !== 'visible') return;
+      const d = activeDeck();
+      if (d.ctx?.state === 'suspended' && usePlayer.getState().playing) void d.ctx.resume();
+      setAllVolumes(usePlayer.getState().volume);
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
   const [recovery, setRecovery] = useState(false);
 
   // Re-sync persisted theme + preset after zustand rehydrates.

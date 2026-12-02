@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "tsc --noEmit",
-    "test:guess": "node --experimental-strip-types scripts/test-guess.ts"
+    "test:guess": "node --experimental-strip-types scripts/test-guess.ts",
+    "postinstall": "node tools/patch-plugin-gradle.cjs"
   },
   "dependencies": {
     "@capacitor/android": "^6.2.4",
@@ -27,6 +28,7 @@
     "@fontsource/sora": "^5.3.0",
     "@fontsource/space-grotesk": "^5.3.0",
     "@fontsource/urbanist": "^5.3.0",
+    "capacitor-music-controls-plugin": "^6.1.0",
     "framer-motion": "^11.11.17",
     "peerjs": "^1.5.4",
     "react": "^18.3.1",

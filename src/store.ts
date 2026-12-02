@@ -345,8 +345,25 @@ export const usePlayer = create<PlayerState>()(
             consecutiveFailures += 1;
             setTimeout(() => void get().next(), 400);
           };
+          // Some Android WebViews pause the media element the moment the app is
+          // backgrounded. If the user did not ask for that, bring it back.
+          d.el.onpause = () => {
+            if (document.visibilityState === 'visible') return;
+            window.setTimeout(() => {
+              const st = get();
+              if (!st.playing || st.backend !== 'audio') return;
+              const deck = activeDeck();
+              if (deck.el.paused) void deck.play().catch(() => {});
+              if (deck.ctx?.state === 'suspended') void deck.ctx.resume();
+            }, 700);
+          };
+
           // A CORS-tainted stream plays "silently" — detect that and switch to embed.
           window.setTimeout(() => {
+            // never judge silence while the app is in the background — a hidden
+            // WebView can report an empty analyser and we would wrongly swap
+            // to the YouTube embed (which then cannot play at all).
+            if (document.visibilityState !== 'visible') return;
             const st = get();
             if (st.backend !== 'audio' || !st.playing) return;
             const lv = activeDeck().levels();
