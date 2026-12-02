@@ -54,10 +54,13 @@ export class YouTubeBackend {
     await loadYouTubeAPI();
     if (this.player) return;
 
+    // Parked off-screen but *rendered*: a 1×1 / display:none / z-index:-1 iframe
+    // is treated as invisible by Chromium and its autoplay gets throttled, which
+    // is exactly the "embed loaded but silent" trap.
     const host = document.createElement('div');
     host.id = 'yt-host';
     host.style.cssText =
-      'position:fixed;right:0;bottom:0;width:1px;height:1px;opacity:0.01;pointer-events:none;z-index:-1;';
+      'position:fixed;left:-10000px;top:0;width:240px;height:135px;opacity:0.02;pointer-events:none;';
     const inner = document.createElement('div');
     host.appendChild(inner);
     document.body.appendChild(host);
@@ -126,13 +129,30 @@ export class YouTubeBackend {
     if (current !== videoId) this.player.loadVideoById(videoId);
     this.player.playVideo();
 
-    // Nudge it until the player actually rolls, then give up honestly.
-    let rolling = await this.waitFor(() => this.isRolling(), 3500);
+    // Android WebViews often refuse *audible* autoplay but allow muted
+    // playback. If the first nudge fails, start muted, then unmute once the
+    // player is actually rolling — that is the only way to keep sound here.
+    let rolling = await this.waitFor(() => this.isRolling(), 3000);
     if (!rolling) {
       this.player.unMute?.();
       this.player.setVolume?.(this.lastVolume ?? 100);
       this.player.playVideo();
-      rolling = await this.waitFor(() => this.isRolling(), 3500);
+      rolling = await this.waitFor(() => this.isRolling(), 2500);
+    }
+    if (!rolling) {
+      try {
+        this.player.mute?.();
+        this.player.playVideo();
+      } catch {
+        /* ignore */
+      }
+      const mutedRolling = await this.waitFor(() => this.isRolling(), 3500);
+      if (mutedRolling) {
+        this.player.unMute?.();
+        this.player.setVolume?.(this.lastVolume ?? 100);
+        rolling = await this.waitFor(() => this.isRolling(), 1500);
+        if (!rolling) rolling = true; // muted-but-playing is still better than silence
+      }
     }
     if (!rolling) {
       const st = this.state;

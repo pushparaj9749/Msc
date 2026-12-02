@@ -19,10 +19,17 @@ export type NativeAudio = {
   bytes: number;
   client: string;
   ext: 'm4a' | 'webm';
+  title?: string;
+  artist?: string;
+  duration?: number;
 };
+
+export type NativeTrack = { id: string; title: string; artist: string; duration: number };
 
 type AwStreamApi = {
   resolve: (o: { videoId: string }) => Promise<NativeAudio>;
+  search: (o: { query: string }) => Promise<{ items: NativeTrack[] }>;
+  checkUrl: (o: { url: string }) => Promise<{ status: number; ok: boolean; type?: string }>;
   download: (o: { videoId: string; url: string; ext: string }) => Promise<{ path: string; bytes: number; cached: boolean }>;
   purge: () => Promise<{ freed: number }>;
   cacheInfo: () => Promise<{ bytes: number; files: number }>;
@@ -61,10 +68,46 @@ export function usePrep(): number | null {
 
 /** Ask native code for a playable audio URL. Null when it cannot help. */
 export async function nativeResolve(videoId: string): Promise<NativeAudio | null> {
-  if (!canNativeStream()) return null;
+  const r = await nativeResolveDetailed(videoId);
+  return r.audio ?? null;
+}
+
+/** Same call, but keeps YouTube's own failure reason for the self-test. */
+export async function nativeResolveDetailed(
+  videoId: string,
+): Promise<{ audio?: NativeAudio; error?: string; ms?: number }> {
+  if (!canNativeStream()) return { error: 'sirf Android APK me' };
+  const started = performance.now();
   try {
     const r = await AwStream.resolve({ videoId });
-    return r?.url ? r : null;
+    if (r?.url) return { audio: r, ms: Math.round(performance.now() - started) };
+    return { error: 'URL khaali aaya', ms: Math.round(performance.now() - started) };
+  } catch (e: any) {
+    return { error: String(e?.message ?? e), ms: Math.round(performance.now() - started) };
+  }
+}
+
+/**
+ * Native search. This is the reason Home and the recommendations keep working
+ * when every public mirror is dead — YouTube is asked directly, no CORS.
+ */
+export async function nativeSearch(query: string): Promise<NativeTrack[] | null> {
+  if (!canNativeStream()) return null;
+  try {
+    const r = await AwStream.search({ query });
+    const items = (r?.items ?? []).filter((t) => t?.id && t.id.length === 11);
+    return items.length ? items : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Range-request check so we never download a dead googlevideo URL. */
+export async function checkNativeUrl(url: string): Promise<{ ok: boolean; status: number } | null> {
+  if (!canNativeStream()) return null;
+  try {
+    const r = await AwStream.checkUrl({ url });
+    return { ok: !!r?.ok, status: r?.status ?? 0 };
   } catch {
     return null;
   }

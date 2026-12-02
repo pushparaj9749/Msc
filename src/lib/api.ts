@@ -1,5 +1,12 @@
 import { loadServers } from './servers';
-import { canNativeStream, nativeDownload, nativeResolve } from './stream';
+import {
+  canNativeStream,
+  checkNativeUrl,
+  nativeDownload,
+  nativeResolve,
+  nativeResolveDetailed,
+  nativeSearch,
+} from './stream';
 
 /** Free, key-less YouTube access via public Piped / Invidious instances. */
 
@@ -152,6 +159,25 @@ export async function searchTracks(query: string, limit = 24): Promise<Track[]> 
     return out;
   };
 
+  // Native YouTube search first: it needs no mirror and no CORS, so Home and the
+  // recommendations keep working even when every public instance is dead. When
+  // it answers we skip the mirrors entirely (no pointless failed requests).
+  if (canNativeStream()) {
+    try {
+      const items = await nativeSearch(q);
+      if (items?.length) {
+        return items.slice(0, limit).map((t) => ({
+          id: t.id,
+          title: clean(t.title || 'Unknown'),
+          artist: clean(t.artist || 'YouTube'),
+          duration: Number(t.duration ?? 0),
+        }));
+      }
+    } catch {
+      /* mirrors below are the fallback */
+    }
+  }
+
   // Race the mirrors — first one with results wins (much faster than serial).
   const tasks = [...pipedList().map(fromPiped), ...invList().map(fromInvidious)].map((f) => f());
   try {
@@ -165,6 +191,25 @@ const metaCache = new Map<string, Track>();
 
 export async function resolveMeta(id: string): Promise<Track> {
   if (metaCache.has(id)) return metaCache.get(id)!;
+
+  if (canNativeStream()) {
+    try {
+      const r = await nativeResolveDetailed(id);
+      const a = r.audio;
+      if (a?.title) {
+        const t: Track = {
+          id,
+          title: clean(a.title),
+          artist: clean(a.artist || 'YouTube'),
+          duration: Number(a.duration ?? 0),
+        };
+        metaCache.set(id, t);
+        return t;
+      }
+    } catch {
+      /* mirrors below still get a chance */
+    }
+  }
   for (const base of [...pipedList(), ...invList()]) {
     try {
       const isPiped = base.includes('piped') || base.includes('piapi') || base.includes('ggtyler');
@@ -298,6 +343,10 @@ export async function resolveAudio(id: string): Promise<string> {
       } catch {
         /* fall through to the cached copy */
       }
+    } else {
+      // a 403 here means YouTube wants a PO token — do not waste data
+      const check = await checkNativeUrl(audio.url);
+      if (check && !check.ok) throw new Error(`native: URL HTTP ${check.status}`);
     }
     const local = await nativeDownload(id, audio);
     if (!local) throw new Error('native: download failed');

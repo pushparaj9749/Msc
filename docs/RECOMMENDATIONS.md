@@ -35,8 +35,8 @@ Kuch naya Arijit Singh jaisa    → "songs like Arijit Singh"
 
 Phir:
 
-1. YouTube search (wahi free Piped/Invidious + native resolver jo player use karta
-   hai — koi paid API nahi)
+1. YouTube search — **native InnerTube** (APK) se, ya public mirrors se (web) —
+   koi paid API nahi
 2. jo pehle se known hai (taste model) wo **filter** ho jaata hai
 3. har row max 12 tracks, duplicate hata ke
 

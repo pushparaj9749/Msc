@@ -10,7 +10,7 @@ import { resolveAudio } from './api';
 import { loadYouTubeAPI } from './youtube';
 import { activeDeck } from './audio';
 import { checkPerms, type PermStatus } from './perms';
-import { canNativeStream, nativeResolve, streamCacheInfo } from './stream';
+import { canNativeStream, nativeResolveDetailed, nativeSearch, streamCacheInfo } from './stream';
 
 export type ProbeRow = {
   name: string;
@@ -27,6 +27,7 @@ export type Report = {
   decode: boolean;
   direct: { ok: boolean; ms: number; detail: string };
   nativeStream: { available: boolean; ok: boolean; ms: number; detail: string };
+  nativeSearch: { available: boolean; ok: boolean; ms: number; detail: string };
   cache: { files: number; bytes: number } | null;
   embed: { ok: boolean; ms: number; detail: string };
   mirrors: ProbeRow[];
@@ -178,20 +179,33 @@ export async function runSelfTest(): Promise<Report> {
 
   // 2b. native resolver (no mirrors, no CORS)
   const nativeStream = { available: canNativeStream(), ok: false, ms: 0, detail: 'web build — not available' };
+  const nativeSearchRow = { available: canNativeStream(), ok: false, ms: 0, detail: 'web build — not available' };
+
   if (nativeStream.available) {
     const nStart = performance.now();
     try {
-      const a = await withTimeout(nativeResolve(TEST_VIDEO), 12000);
-      if (a) {
+      const r = await withTimeout(nativeResolveDetailed(TEST_VIDEO), 20000);
+      nativeStream.ms = r.ms ?? Math.round(performance.now() - nStart);
+      if (r.audio) {
         nativeStream.ok = true;
-        nativeStream.detail = `itag ${a.itag} · ${a.client} · ${Math.round((a.bytes || 0) / 1024)} KB`;
+        nativeStream.detail = `itag ${r.audio.itag} · ${r.audio.client} · ${Math.round((r.audio.bytes || 0) / 1024)} KB`;
       } else {
-        nativeStream.detail = 'koi audio format nahi mila';
+        nativeStream.detail = r.error ?? 'koi audio format nahi mila';
       }
     } catch (e: any) {
-      nativeStream.detail = e?.message === 'timeout' ? 'timeout 12s' : e?.message ?? 'fail';
+      nativeStream.detail = e?.message === 'timeout' ? 'timeout 20s' : e?.message ?? 'fail';
+      nativeStream.ms = Math.round(performance.now() - nStart);
     }
-    nativeStream.ms = Math.round(performance.now() - nStart);
+
+    const sStart = performance.now();
+    try {
+      const items = await withTimeout(nativeSearch('arijit singh best songs'), 15000);
+      nativeSearchRow.ok = !!items?.length;
+      nativeSearchRow.detail = items?.length ? `${items.length} results · ${items[0].artist}` : 'search khaali';
+    } catch (e: any) {
+      nativeSearchRow.detail = e?.message === 'timeout' ? 'timeout 15s' : e?.message ?? 'fail';
+    }
+    nativeSearchRow.ms = Math.round(performance.now() - sStart);
   }
 
   // 3. direct stream (the DSP path)
@@ -227,6 +241,7 @@ export async function runSelfTest(): Promise<Report> {
     decode: canDecode(),
     direct,
     nativeStream,
+    nativeSearch: nativeSearchRow,
     cache,
     embed,
     mirrors,
@@ -253,6 +268,7 @@ export function reportText(r: Report): string {
   L.push(`internet      ${r.online ? 'OK' : 'FAIL'}`);
   L.push(`audio engine  ${r.audioCtx}${r.decode ? '' : ' (decode FAIL)'}`);
   L.push(`native stream ${r.nativeStream.ok ? 'OK' : 'FAIL'} ${r.nativeStream.ms}ms ${r.nativeStream.detail}`);
+  L.push(`native search ${r.nativeSearch.ok ? 'OK' : 'FAIL'} ${r.nativeSearch.ms}ms ${r.nativeSearch.detail}`);
   L.push(`direct stream ${r.direct.ok ? 'OK' : 'FAIL'} ${r.direct.ms}ms ${r.direct.detail}`);
   if (r.cache) L.push(`cache         ${r.cache.files} files · ${Math.round(r.cache.bytes / 1048576)} MB`);
   L.push(`youtube embed ${r.embed.ok ? 'OK' : 'FAIL'} ${r.embed.ms}ms ${r.embed.detail}`);

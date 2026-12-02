@@ -195,6 +195,15 @@ export function SelfTest() {
               }
             />
             <Row
+              label="Native search (no mirror)"
+              state={!report.nativeSearch.available ? 'idle' : report.nativeSearch.ok ? 'ok' : 'bad'}
+              detail={
+                !report.nativeSearch.available
+                  ? 'sirf Android APK me'
+                  : `${report.nativeSearch.ok ? 'YouTube search OK' : 'fail'} · ${report.nativeSearch.ms}ms · ${report.nativeSearch.detail}`
+              }
+            />
+            <Row
               label="Direct stream (DSP)"
               state={report.direct.ok ? 'ok' : 'bad'}
               detail={`${report.direct.ok ? 'mil gaya' : 'nahi mila'} · ${report.direct.ms}ms · ${report.direct.detail}`}

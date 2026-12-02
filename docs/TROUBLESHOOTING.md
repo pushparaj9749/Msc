@@ -24,6 +24,17 @@ jaata hai aur har search/stream race me **sabse pehle** try hota hai.
 Same screen pe **Copy** button hai — poori report text me copy ho jaati hai
 (device, har mirror ka ms, direct/embed status). Bas paste kar dena.
 
+## v0.6.1: native search + dead-mirror-proof Discovery
+
+`AwStreamPlugin.search()` YouTube ke InnerTube se seedha results laata hai (TV
+embedded → Android VR → iOS → Android → Web clients). Isliye:
+
+- **Search** mirrors pe depend nahi karta — 8/8 mirror dead hone par bhi chalta hai.
+- **Home ke "Aapke liye" rows** native search se bante hain (cold start bhi).
+- Native search chala to mirrors ko poocha hi nahi jaata (battery + time bachta hai).
+
+Self-test me naya row: **Native search (no mirror)**.
+
 ## v0.6.0: native resolver + cache (APK)
 
 `googlevideo.com` audio URLs WebView ke liye CORS-clean nahi hote, isliye:
