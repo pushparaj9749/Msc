@@ -45,6 +45,8 @@ export function NowPlaying() {
     setView,
     backend,
     presetPulse,
+    showVideo,
+    setShowVideo,
   } = usePlayer();
 
   const [sheet, setSheet] = useState<SheetId>(null);
@@ -54,13 +56,16 @@ export function NowPlaying() {
   const [toast, setToast] = useState<string | null>(null);
   const lyricRef = useRef<HTMLDivElement>(null);
   const embedSlot = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const [embedH, setEmbedH] = useState(0);
 
   const activePreset = useMemo(() => PRESETS.find((p) => p.id === presetId), [presetId]);
 
-  // When we fall back to YouTube's own player, put it *on screen* — Chromium
-  // throttles off-screen iframes, and a throttled iframe is a silent one. The
-  // slot is a real 16:9 card so the player never floats over the whole screen.
+  // The YouTube iframe must stay *on screen and rendered* — off-screen or
+  // zero-size iframes get throttled and the audio stalls. Two shapes:
+  //   showVideo → a real 16:9 card at the top of the player screen
+  //   audio-only → same rect as the visualizer stage, but fully transparent,
+  //               so you hear the song and see our own reactive art
   useEffect(() => {
     if (backend !== 'yt') {
       setEmbedH(0);
@@ -68,30 +73,34 @@ export function NowPlaying() {
       return;
     }
 
+    const target = () => (showVideo ? embedSlot.current : stageRef.current);
+
     const size = () => {
-      const el = embedSlot.current;
-      if (!el || !el.parentElement) return 0;
-      const width = el.parentElement.clientWidth;
-      if (width < 40) return 0;
-      const h = Math.min(Math.round((width * 9) / 16), Math.round(window.innerHeight * 0.42));
-      setEmbedH(h);
-      return h;
+      const box = embedSlot.current;
+      if (!box || !box.parentElement) return;
+      const width = box.parentElement.clientWidth;
+      if (width < 40) return;
+      setEmbedH(Math.min(Math.round((width * 9) / 16), Math.round(window.innerHeight * 0.42)));
     };
 
     const place = () => {
-      const el = embedSlot.current;
+      const el = target();
       if (!el) return;
       const r = el.getBoundingClientRect();
       if (r.width < 40 || r.height < 30) return;
-      youtube.showIn({ left: r.left, top: r.top, width: r.width, height: r.height });
+      youtube.showIn(
+        { left: r.left, top: r.top, width: r.width, height: r.height },
+        { invisible: !showVideo },
+      );
     };
 
-    size();
+    if (showVideo) size();
+    else setEmbedH(0);
     void youtube.preload().then(place);
     place();
     const id = window.setInterval(place, 500);
     const onResize = () => {
-      size();
+      if (showVideo) size();
       window.setTimeout(place, 60);
     };
     window.addEventListener('resize', onResize);
@@ -106,7 +115,7 @@ export function NowPlaying() {
       // so the audio keeps running instead of being throttled away
       if (usePlayer.getState().backend === 'yt') youtube.dockMini();
     };
-  }, [backend]);
+  }, [backend, showVideo]);
 
   useEffect(() => {
     if (!current) return;
@@ -165,7 +174,7 @@ export function NowPlaying() {
   return (
     <div className="relative mx-auto flex h-full w-full max-w-[560px] flex-col gap-3 pb-2">
       {/* ── YouTube player (embed mode): a real 16:9 card ─────────── */}
-      {backend === 'yt' && (
+      {backend === 'yt' && showVideo && (
         <div className="shrink-0">
           <div
             ref={embedSlot}
@@ -182,6 +191,7 @@ export function NowPlaying() {
 
       {/* ── giant visual stage ────────────────────────────── */}
       <div
+        ref={stageRef}
         className="relative min-h-0 flex-1 overflow-hidden rounded-[28px] border border-line/70 bg-black/60"
         style={{ minHeight: backend === 'yt' ? '30vh' : '48vh' }}
       >
@@ -219,6 +229,14 @@ export function NowPlaying() {
             ) : null}
             {backend === 'yt' && (
               <span className="chip !py-0.5 !border-amber-400/40 !text-[9px] !text-amber-300">Embed · DSP off</span>
+            )}
+            {backend === 'yt' && (
+              <button
+                className="pointer-events-auto chip !py-0.5 !border-white/20 !text-[9px]"
+                onClick={() => setShowVideo(!showVideo)}
+              >
+                {showVideo ? 'Video chhupao' : 'Video dikhao'}
+              </button>
             )}
           </div>
           <h1 className="title-xl text-[26px] leading-tight text-white sm:text-3xl">{current.title}</h1>

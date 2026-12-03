@@ -121,6 +121,9 @@ type PlayerState = {
   backend: 'audio' | 'yt';
   playbackMode: 'auto' | 'direct' | 'embed';
   setPlaybackMode: (m: 'auto' | 'direct' | 'embed') => void;
+  /** embed mode: show the YouTube video, or keep it transparent and audio-only */
+  showVideo: boolean;
+  setShowVideo: (v: boolean) => void;
   unlocked: boolean;
   unlock: () => Promise<void>;
   toggle: () => Promise<void>;
@@ -488,6 +491,8 @@ export const usePlayer = create<PlayerState>()(
       backend: 'audio',
       playbackMode: 'auto',
       setPlaybackMode: (m) => set({ playbackMode: m }),
+      showVideo: false,
+      setShowVideo: (v) => set({ showVideo: v }),
       unlocked: false,
 
       unlock: async () => {
@@ -635,6 +640,7 @@ export const usePlayer = create<PlayerState>()(
         themeId: s.themeId,
         fontId: s.fontId,
         playbackMode: s.playbackMode,
+        showVideo: s.showVideo,
         presetId: s.presetId,
         presetIntensity: s.presetIntensity,
         volume: s.volume,

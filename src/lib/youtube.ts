@@ -148,7 +148,10 @@ export class YouTubeBackend {
   }
 
   /** Put the real player on screen (visible iframes are never throttled). */
-  showIn(rect: { left: number; top: number; width: number; height: number }) {
+  showIn(
+    rect: { left: number; top: number; width: number; height: number },
+    opts: { invisible?: boolean } = {},
+  ) {
     if (!this.wrapper) return;
     const st = this.wrapper.style;
     st.right = 'auto';
@@ -157,9 +160,11 @@ export class YouTubeBackend {
     st.top = `${Math.round(rect.top)}px`;
     st.width = `${Math.round(rect.width)}px`;
     st.height = `${Math.round(rect.height)}px`;
-    st.opacity = '1';
+    // `opacity: 0` (unlike zero size / display:none / off-screen) keeps the
+    // iframe composited and playing, so we get audio without any video.
+    st.opacity = opts.invisible ? '0' : '1';
     st.zIndex = '40';
-    st.pointerEvents = 'auto';
+    st.pointerEvents = opts.invisible ? 'none' : 'auto';
     st.borderRadius = '24px';
     st.overflow = 'hidden';
     this.onScreen = true;

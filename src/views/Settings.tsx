@@ -12,7 +12,7 @@ import { tasteSummary } from '../lib/taste';
 const CATS = ['Audio', 'Visual', 'Tools', 'Play'] as const;
 
 export function Settings() {
-  const { features, toggleFeature, setView, theme, preset, presetIntensity, volume, setVolume, playbackMode, setPlaybackMode, fontId, setFont, setSelfTest } = usePlayer();
+  const { features, toggleFeature, setView, theme, preset, presetIntensity, volume, setVolume, playbackMode, setPlaybackMode, fontId, setFont, setSelfTest, showVideo, setShowVideo } = usePlayer();
   const [cat, setCat] = useState<(typeof CATS)[number] | 'All'>('All');
   const [mode, setMode] = useState<'studio' | 'safe'>(() => activeDeck().mode);
   const [servers, setServers] = useState<string[]>(() => loadServers());
@@ -268,6 +268,17 @@ export function Settings() {
 
         <div className="flex items-center justify-between gap-3 px-4 py-3">
           <div>
+            <div className="text-[13px] font-medium">Video dikhao (embed mode)</div>
+            <div className="text-[11.5px] leading-relaxed text-muted">
+              Off = sirf aawaz + hamara visualizer. On = YouTube ka video card upar.
+              Aawaz dono me same chalti hai.
+            </div>
+          </div>
+          <Toggle on={showVideo} onChange={setShowVideo} />
+        </div>
+
+        <div className="flex items-center justify-between gap-3 px-4 py-3">
+          <div>
             <div className="text-[13px] font-medium">Studio engine</div>
             <div className="text-[11.5px] text-muted">
               Web Audio DSP. Agar kisi stream pe aawaz na aaye to Safe mode try karo.
@@ -362,7 +373,7 @@ export function Settings() {
           <img src="/icons/icon-192.png" alt="AnkitWave 09D" className="h-12 w-12 rounded-xl" />
           <div>
             <div className="text-[14px] font-semibold">AnkitWave 09D</div>
-            <div className="text-[11.5px] text-muted">v0.7.1 · YouTube only · no database · ₹0</div>
+            <div className="text-[11.5px] text-muted">v0.7.2 · YouTube only · no database · ₹0</div>
           </div>
         </div>
         <p className="mt-3 text-[11.5px] leading-relaxed text-muted">
