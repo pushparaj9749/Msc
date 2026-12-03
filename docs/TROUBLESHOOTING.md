@@ -24,6 +24,23 @@ jaata hai aur har search/stream race me **sabse pehle** try hota hai.
 Same screen pe **Copy** button hai — poori report text me copy ho jaati hai
 (device, har mirror ka ms, direct/embed status). Bas paste kar dena.
 
+## Presets / 8D kyun band hote hain
+
+Presets Web Audio se chalte hain, aur Web Audio sirf usi stream ko chhoo sakta hai
+jise page **read** kar sake (CORS). YouTube ka embed player alag document hai —
+usme DSP lagana possible hi nahi. Isliye:
+
+- **Direct / CORS-clean stream mila** → DSP on, 8D + 64 presets full kaam.
+- **Sirf embed mila** → gaana bajta hai, par presets "on" hone ke bawajood asar nahi.
+
+Aur sources (v0.7.3): native InnerTube (7 clients + embed-page), **cobalt tunnel
+(4 instances)** — tunnel mode bytes apne server se bhejta hai aur CORS headers
+deta hai, isliye DSP chal jaata hai. Plus 4 Piped + 5 Invidious mirrors.
+
+Preset tap karte hi app **forced silent retry** karti hai, aur player screen pe
+amber chip dikhti hai: *"is preset ke liye direct stream chahiye — tap karke try
+karo"*. Self-test me rows: **Cobalt tunnel (DSP path)** + **Native stream**.
+
 ## v0.7.0: "pehle bajao, phir sudharo" (embed-first)
 
 Purana flow: stream dhundo (4–20 s) → phir play. Tab tak tap ka gesture khatam ho

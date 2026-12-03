@@ -1,4 +1,5 @@
 import { loadServers } from './servers';
+import { cobaltRace } from './extract';
 import {
   canNativeStream,
   checkNativeUrl,
@@ -353,8 +354,19 @@ export async function resolveAudio(id: string): Promise<string> {
     return local;
   };
 
+  /**
+   * Cobalt: a free keyless extractor whose "tunnel" mode proxies the bytes with
+   * CORS headers. That is what makes Web Audio (presets, 8D) possible when
+   * every mirror is dead — no account, no key.
+   */
+  const fromCobalt = () => async (): Promise<string> => {
+    const r = await cobaltRace(id);
+    return await playable(r.url);
+  };
+
   const tasks = [
     ...(canNativeStream() ? [fromNative()] : []),
+    fromCobalt(),
     ...invList().map((b) => fromProxy(b, 140)),
     ...invList().map((b) => fromProxy(b, 251)),
     ...pipedList().map(fromPiped),

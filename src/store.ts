@@ -221,7 +221,9 @@ export const usePlayer = create<PlayerState>()(
           Math.abs(p.mid) + Math.abs(p.high) + Math.abs(p.air);
         const needsDsp = p.orbit > 0.03 || p.wet > 0.08 || p.drive > 0.05 ||
           Math.abs(p.width - 1) > 0.02 || eq > 2.5;
-        if (needsDsp && get().backend === 'yt') void get().tryDsp();
+        // a preset you can hear matters more than a background preference:
+        // force a quiet re-resolve every time a DSP-heavy preset is picked
+        if (needsDsp && get().backend === 'yt') void get().tryDsp(true, true);
       },
       setPresetIntensity: (v) => {
         const k = Math.max(0, Math.min(1.6, v));
@@ -367,8 +369,11 @@ export const usePlayer = create<PlayerState>()(
         let embedStarted = false;
         if (mode !== 'direct') {
           wireEmbed();
-          embedStarted = youtube.playSync(track.id);
-          if (embedStarted) markEmbedPlaying();
+          // already rolling on this very video (e.g. a DSP retry) → never
+          // reload it, that would restart the song from zero
+          const sameVideoRolling = youtube.currentVideoId === track.id && youtube.state === 1;
+          embedStarted = sameVideoRolling ? true : youtube.playSync(track.id);
+          if (embedStarted && !sameVideoRolling) markEmbedPlaying();
         }
 
         /* ── direct stream, in parallel: a free upgrade, never a blocker ── */

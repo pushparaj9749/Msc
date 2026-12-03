@@ -11,6 +11,7 @@ import { loadYouTubeAPI, youtube } from './youtube';
 import { activeDeck } from './audio';
 import { checkPerms, type PermStatus } from './perms';
 import { canNativeStream, nativeResolveDetailed, nativeSearch, streamCacheInfo } from './stream';
+import { cobaltRace } from './extract';
 
 export type ProbeRow = {
   name: string;
@@ -26,6 +27,7 @@ export type Report = {
   audioCtx: string;
   decode: boolean;
   direct: { ok: boolean; ms: number; detail: string };
+  cobalt: { ok: boolean; ms: number; detail: string };
   nativeStream: { available: boolean; ok: boolean; ms: number; detail: string };
   nativeSearch: { available: boolean; ok: boolean; ms: number; detail: string };
   cache: { files: number; bytes: number } | null;
@@ -209,6 +211,20 @@ export async function runSelfTest(): Promise<Report> {
     nativeSearchRow.ms = Math.round(performance.now() - sStart);
   }
 
+  // 2c. cobalt tunnel — the CORS-clean path Web Audio needs
+  const cobalt = { ok: false, ms: 0, detail: '' };
+  {
+    const cStart = performance.now();
+    try {
+      const r = await withTimeout(cobaltRace(TEST_VIDEO), 16000);
+      cobalt.ok = true;
+      cobalt.detail = `${r.via} · ${new URL(r.url).host}`;
+    } catch (e: any) {
+      cobalt.detail = e?.message === 'timeout' ? 'timeout 16s' : e?.message ?? 'fail';
+    }
+    cobalt.ms = Math.round(performance.now() - cStart);
+  }
+
   // 3. direct stream (the DSP path)
   const direct = { ok: false, ms: 0, detail: '' };
   const dStart = performance.now();
@@ -251,6 +267,7 @@ export async function runSelfTest(): Promise<Report> {
     audioCtx,
     decode: canDecode(),
     direct,
+    cobalt,
     nativeStream,
     nativeSearch: nativeSearchRow,
     cache,
@@ -281,6 +298,7 @@ export function reportText(r: Report): string {
   L.push(`audio engine  ${r.audioCtx}${r.decode ? '' : ' (decode FAIL)'}`);
   L.push(`native stream ${r.nativeStream.ok ? 'OK' : 'FAIL'} ${r.nativeStream.ms}ms ${r.nativeStream.detail}`);
   L.push(`native search ${r.nativeSearch.ok ? 'OK' : 'FAIL'} ${r.nativeSearch.ms}ms ${r.nativeSearch.detail}`);
+  L.push(`cobalt tunnel ${r.cobalt.ok ? 'OK' : 'FAIL'} ${r.cobalt.ms}ms ${r.cobalt.detail}`);
   L.push(`direct stream ${r.direct.ok ? 'OK' : 'FAIL'} ${r.direct.ms}ms ${r.direct.detail}`);
   if (r.cache) L.push(`cache         ${r.cache.files} files · ${Math.round(r.cache.bytes / 1048576)} MB`);
   L.push(`youtube embed ${r.embed.ok ? 'OK' : 'FAIL'} ${r.embed.ms}ms ${r.embed.detail}`);

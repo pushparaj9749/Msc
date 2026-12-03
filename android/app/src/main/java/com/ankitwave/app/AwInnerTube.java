@@ -62,6 +62,7 @@ final class AwInnerTube {
         new Client("ANDROID", "19.44.38", "3", ANDROID_UA, 33),
         new Client("WEB_EMBEDDED_PLAYER", "1.20241120.01.00", "56", WEB_UA, 0),
         new Client("WEB", "2.20241126.01.00", "1", WEB_UA, 0),
+        new Client("MWEB", "2.20241126.01.00", "2", WEB_UA, 0),
     };
 
     private static String visitorData = null;
@@ -87,7 +88,7 @@ final class AwInnerTube {
 
         JSONObject context = new JSONObject();
         context.put("client", client);
-        if ("TVHTML5_SIMPLY_EMBEDDED_PLAYER".equals(c.name)) {
+        if ("TVHTML5_SIMPLY_EMBEDDED_PLAYER".equals(c.name) || "WEB_EMBEDDED_PLAYER".equals(c.name)) {
             JSONObject third = new JSONObject();
             third.put("embedUrl", "https://www.youtube.com/");
             context.put("thirdParty", third);
@@ -132,6 +133,7 @@ final class AwInnerTube {
         conn.setRequestProperty("X-Youtube-Client-Name", c.headerId);
         conn.setRequestProperty("X-Youtube-Client-Version", c.version);
         conn.setRequestProperty("Accept", "application/json");
+        conn.setRequestProperty("X-Goog-Api-Format-Version", "2");
         String visitor = visitorData();
         if (visitor != null && !visitor.isEmpty()) conn.setRequestProperty("X-Goog-Visitor-Id", visitor);
 
@@ -168,6 +170,11 @@ final class AwInnerTube {
                 body.put("videoId", videoId);
                 body.put("contentCheckOk", true);
                 body.put("racyCheckOk", true);
+                JSONObject playback = new JSONObject();
+                JSONObject content = new JSONObject();
+                content.put("html5Preference", "HTML5_PREF_WANTS");
+                playback.put("contentPlaybackContext", content);
+                body.put("playbackContext", playback);
 
                 JSONObject res = post(PLAYER, body, c);
                 JSONObject status = res.optJSONObject("playabilityStatus");

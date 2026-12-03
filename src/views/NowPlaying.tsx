@@ -11,6 +11,12 @@ import { youtube } from '../lib/youtube';
 
 type SheetId = 'queue' | 'lyrics' | 'note' | 'preset' | 'scene' | null;
 
+/** Does this preset need real Web Audio processing (i.e. not embed-able)? */
+function needsRealDsp(p: { orbit: number; wet: number; drive: number; width: number; sub: number; bass: number; low: number; mid: number; high: number; air: number; rate: number }) {
+  const eq = Math.abs(p.sub) + Math.abs(p.bass) + Math.abs(p.low) + Math.abs(p.mid) + Math.abs(p.high) + Math.abs(p.air);
+  return p.orbit > 0.03 || p.wet > 0.08 || p.drive > 0.05 || Math.abs(p.width - 1) > 0.02 || eq > 2.5 || p.rate !== 1;
+}
+
 const QUICK = [
   { id: 'queue', icon: 'library', label: 'Queue' },
   { id: 'lyrics', icon: 'text', label: 'Lyrics' },
@@ -47,6 +53,7 @@ export function NowPlaying() {
     presetPulse,
     showVideo,
     setShowVideo,
+    tryDsp,
   } = usePlayer();
 
   const [sheet, setSheet] = useState<SheetId>(null);
@@ -243,6 +250,21 @@ export function NowPlaying() {
           <p className="mt-0.5 text-[13px] text-white/60">{current.artist}</p>
         </div>
       </div>
+
+      {/* presets need a direct stream; say it out loud with a retry */}
+      {backend === 'yt' && activePreset && activePreset.id !== 'neutral' && needsRealDsp(activePreset) && (
+        <button
+          onClick={() => void tryDsp(true)}
+          className="flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-[11px] leading-snug"
+          style={{ borderColor: 'rgba(251,191,36,.35)', background: 'rgba(251,191,36,.08)', color: '#fcd34d' }}
+        >
+          <Icon name="wave" size={13} className="shrink-0" />
+          <span className="flex-1">
+            “{activePreset.name}” ke liye direct stream chahiye (embed pe DSP nahi chalta) — tap karke try karo
+          </span>
+          <Icon name="chevronRight" size={13} className="shrink-0" />
+        </button>
+      )}
 
       {/* ── progress ─────────────────────────────────────── */}
       <div className="px-1">

@@ -204,6 +204,11 @@ export function SelfTest() {
               }
             />
             <Row
+              label="Cobalt tunnel (DSP path)"
+              state={report.cobalt.ok ? 'ok' : 'bad'}
+              detail={`${report.cobalt.ok ? 'stream mil gaya' : 'nahi mila'} · ${report.cobalt.ms}ms · ${report.cobalt.detail}`}
+            />
+            <Row
               label="Direct stream (DSP)"
               state={report.direct.ok ? 'ok' : 'bad'}
               detail={`${report.direct.ok ? 'mil gaya' : 'nahi mila'} · ${report.direct.ms}ms · ${report.direct.detail}`}

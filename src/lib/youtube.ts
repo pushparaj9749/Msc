@@ -326,6 +326,14 @@ export class YouTubeBackend {
     }
   }
 
+  get currentVideoId(): string {
+    try {
+      return this.player?.getVideoData?.()?.video_id ?? '';
+    } catch {
+      return '';
+    }
+  }
+
   get currentTime(): number {
     try {
       return this.player?.getCurrentTime?.() ?? 0;
