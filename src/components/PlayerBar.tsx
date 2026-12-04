@@ -2,7 +2,6 @@ import { usePlayer } from '../store';
 import { Icon } from './Icon';
 import { TrackArt, fmt } from './Bits';
 import { tap } from '../lib/native';
-import { needsAttention, usePerms } from '../lib/perms';
 import { usePrep } from '../lib/stream';
 
 export function PlayerBar() {
@@ -30,9 +29,6 @@ export function PlayerBar() {
     setQueue,
   } = usePlayer();
 
-  // Screen-off playback silently dies without notifications + battery freedom.
-  const perms = usePerms();
-  const permWarn = playing && needsAttention(perms);
   const prep = usePrep();
 
   // Always render: an invisible player is how apps end up with "no play button".
@@ -70,20 +66,6 @@ export function PlayerBar() {
 
   return (
     <div className="pointer-events-auto relative z-30 border-t border-line/80 bg-panel/80 backdrop-blur-2xl">
-      {permWarn && (
-        <button
-          onClick={() => setView('settings')}
-          className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[10.5px] leading-tight"
-          style={{ background: 'rgba(251,191,36,.10)', borderBottom: '1px solid rgba(251,191,36,.22)', color: '#fcd34d' }}
-        >
-          <Icon name="bell" size={12} className="shrink-0" />
-          <span className="flex-1">
-            Permission allow karo — warna screen band hone par gaana ruk jayega
-          </span>
-          <Icon name="chevronRight" size={12} className="shrink-0" />
-        </button>
-      )}
-
       {/* progress */}
       <div className="group relative h-[3px] w-full bg-white/10">
         <div

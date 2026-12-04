@@ -24,6 +24,22 @@ jaata hai aur har search/stream race me **sabse pehle** try hota hai.
 Same screen pe **Copy** button hai — poori report text me copy ho jaati hai
 (device, har mirror ka ms, direct/embed status). Bas paste kar dena.
 
+## v0.8.0 — Preset Lab (presets ko feel karna guaranteed)
+
+YouTube streams par DSP dena extraction par depend karta hai, jo aaj kal bahut
+kam chalta hai. Isliye app apna **demo track khud banata hai**:
+
+`src/lib/demoTrack.ts` — `OfflineAudioContext` me 27 second ka music bed render
+hota hai (kick, snare, hats, bass, pad chords, pluck, Am–F–C–G), WAV me encode
+hoke blob URL ban jaata hai, aur **wahi deck** bajata hai jispe gaane chalte hain.
+Matlab: internet, mirror, embed — kuch bhi nahi chahiye, aur har preset/8D ka
+farq turant sunai deta hai.
+
+**Sound Lab → Preset Lab → "Demo bajao" → koi bhi preset tap karo.**
+
+Screen-off support (media notification, foreground service, battery permission,
+lock-screen controls) **hata diya gaya hai** — tumhara decision: pehle presets.
+
 ## Presets / 8D kyun band hote hain
 
 Presets Web Audio se chalte hain, aur Web Audio sirf usi stream ko chhoo sakta hai

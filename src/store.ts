@@ -16,6 +16,7 @@ import { THEMES, applyTheme, type Theme } from './lib/themes';
 import { applyTypography } from './lib/type';
 import { resolveAudio, resolveMeta, fetchLyrics, prefetchAudio, type Track, type LyricLine } from './lib/api';
 import { notePlay } from './lib/taste';
+import { demoUrl } from './lib/demoTrack';
 
 export type View = 'home' | 'player' | 'library' | 'tools' | 'settings' | 'themes' | 'presets';
 
@@ -168,6 +169,8 @@ type PlayerState = {
   setSelfTest: (v: boolean) => void;
   /** reload the current track from scratch */
   retry: () => Promise<void>;
+  /** play the app-generated demo bed so presets can be heard without network */
+  playDemo: () => Promise<void>;
 };
 
 const usable = (t: Track | null | undefined): t is Track => !!t && !!t.id;
@@ -299,8 +302,7 @@ export const usePlayer = create<PlayerState>()(
         const mode = get().playbackMode;
         set({ loading: true, error: null, index: i, current: track, position: 0, duration: track.duration || 0, lyrics: [] });
 
-        // Never leave the user staring at "Loading stream…" forever: if nothing
-        // is playing 20 s later, say so and point at Retry / Self-test.
+        // Never leave the user staring at "Loading stream…" forever.
         window.setTimeout(() => {
           const st = get();
           if (st.index === i && st.current?.id === track.id && st.loading && !st.playing) {
@@ -324,7 +326,78 @@ export const usePlayer = create<PlayerState>()(
           if (upcoming && upcoming.id !== track.id) prefetchAudio(upcoming.id);
         };
 
-        /* ── the official YouTube player ─────────────────────────────── */
+        /* ── DSP path: the only way presets and 8D are audible ───────── */
+
+        const startDsp = async (url: string): Promise<boolean> => {
+          try {
+            const d = activeDeck();
+            if (!d.ctx) await d.init();
+            if (get().current?.id !== track.id) return false;
+            await d.load(url);
+            d.setMode('studio');
+            d.apply(get().preset, get().presetIntensity);
+            await d.play();
+            youtube.stop();
+            set({ backend: 'audio', playing: true, loading: false });
+            window.clearTimeout(dspRetryTimer);
+            prefetchNext();
+            notePlay(track);
+            recordHistory();
+
+            d.el.onended = () => {
+              const { repeat: rep } = get();
+              if (rep === 'one') {
+                d.seek(0);
+                void d.play();
+                return;
+              }
+              void get().next();
+            };
+            consecutiveFailures = 0;
+            d.el.onerror = () => {
+              set({ loading: false, playing: false });
+              if (consecutiveFailures >= 3) {
+                consecutiveFailures = 0;
+                set({ error: 'Kai tracks load nahi hue — network ya proxy issue ho sakta hai.' });
+                return;
+              }
+              consecutiveFailures += 1;
+              setTimeout(() => void get().next(), 400);
+            };
+
+            // A CORS-tainted stream plays "silently" — if the analyser sees
+            // nothing we are better off on the official player.
+            window.setTimeout(() => {
+              const st = get();
+              if (st.backend !== 'audio' || !st.playing) return;
+              const lv = activeDeck().levels();
+              if (lv && lv.level < 0.004 && activeDeck().currentTime > 1.2) {
+                void fallbackToEmbed();
+              }
+            }, 2400);
+            return true;
+          } catch {
+            return false;
+          }
+        };
+
+        const withBudget = async <T,>(p: Promise<T>, ms: number): Promise<T | null> => {
+          let timer = 0;
+          try {
+            return await Promise.race([
+              p,
+              new Promise<null>((resolve) => {
+                timer = window.setTimeout(() => resolve(null), ms);
+              }),
+            ]);
+          } catch {
+            return null;
+          } finally {
+            window.clearTimeout(timer);
+          }
+        };
+
+        /* ── official player: the fallback that always makes sound ────── */
 
         const wireEmbed = () => {
           youtube.onEnded = () => {
@@ -346,129 +419,30 @@ export const usePlayer = create<PlayerState>()(
               playing: false,
               loading: false,
             });
-            // never dead-end on one blocked video
             if (st.queue.length > 1) window.setTimeout(() => void get().next(), 900);
           };
         };
 
-        const markEmbedPlaying = () => {
-          youtube.setVolume(get().volume);
-          activeDeck().pause();
-          set({ backend: 'yt', playing: true, loading: false });
-          window.clearTimeout(dspRetryTimer);
+        const fallbackToEmbed = async () => {
+          wireEmbed();
+          await startEmbedVerified(track);
           notePlay(track);
           recordHistory();
+          // keep hunting for a direct stream so presets can switch on later
+          scheduleDspRetry(0);
         };
 
-        /**
-         * Start the embed *synchronously*, inside the tap handler. Android only
-         * allows audible playback from a fresh gesture, and every `await` before
-         * playVideo() burns that gesture — which is why the old flow resolved a
-         * stream first and then produced silence.
-         */
-        let embedStarted = false;
-        if (mode !== 'direct') {
-          wireEmbed();
-          // already rolling on this very video (e.g. a DSP retry) → never
-          // reload it, that would restart the song from zero
-          const sameVideoRolling = youtube.currentVideoId === track.id && youtube.state === 1;
-          embedStarted = sameVideoRolling ? true : youtube.playSync(track.id);
-          if (embedStarted && !sameVideoRolling) markEmbedPlaying();
+        /* ── 1. presets first: a CORS-clean stream wins whenever it exists ── */
+
+        if (mode !== 'embed') {
+          const url = await withBudget(resolveAudio(track.id), 5200);
+          if (url && (await startDsp(url))) {
+            if (!track.duration) void fillDuration(track.id);
+            return;
+          }
         }
 
-        /* ── direct stream, in parallel: a free upgrade, never a blocker ── */
-
-        const upgrade = (async (): Promise<boolean> => {
-          try {
-            const d = activeDeck();
-            if (!d.ctx) await d.init();
-            const url = await resolveAudio(track.id);
-            const st = get();
-            if (st.current?.id !== track.id) return false; // user moved on
-            const resumeAt = embedStarted || st.backend === 'yt' ? youtube.currentTime : st.position;
-            await d.load(url);
-            d.setMode('studio');
-            d.apply(get().preset, get().presetIntensity);
-            await d.play();
-            if (resumeAt > 2) d.seek(resumeAt);
-            youtube.stop();
-            set({ backend: 'audio', playing: true, loading: false });
-            window.clearTimeout(dspRetryTimer);
-            prefetchNext();
-            notePlay(track);
-            recordHistory();
-
-            d.el.onended = () => {
-              const { repeat: rep } = get();
-              if (rep === 'one') {
-                d.seek(0);
-                void d.play();
-                return;
-              }
-              void get().next();
-            };
-            consecutiveFailures = 0;
-            d.el.onerror = () => {
-              set({ loading: false, playing: false });
-              // silent auto-skip on broken sources, but never loop forever
-              if (consecutiveFailures >= 3) {
-                consecutiveFailures = 0;
-                set({ error: 'Kai tracks load nahi hue — network ya proxy issue ho sakta hai.' });
-                return;
-              }
-              consecutiveFailures += 1;
-              setTimeout(() => void get().next(), 400);
-            };
-            // Some Android WebViews pause the media element the moment the app is
-            // backgrounded. If the user did not ask for that, bring it back.
-            d.el.onpause = () => {
-              if (document.visibilityState === 'visible') return;
-              window.setTimeout(() => {
-                const s2 = get();
-                if (!s2.playing || s2.backend !== 'audio') return;
-                const deck = activeDeck();
-                if (deck.el.paused) void deck.play().catch(() => {});
-                if (deck.ctx?.state === 'suspended') void deck.ctx.resume();
-              }, 700);
-            };
-
-            // A CORS-tainted stream plays "silently" — detect that and go back to
-            // the official player instead of pretending everything is fine.
-            window.setTimeout(() => {
-              if (document.visibilityState !== 'visible') return;
-              const s2 = get();
-              if (s2.backend !== 'audio' || !s2.playing) return;
-              const lv = activeDeck().levels();
-              if (lv && lv.level < 0.004 && activeDeck().currentTime > 1.2) {
-                wireEmbed();
-                void startEmbedVerified(track).catch(() => {});
-              }
-            }, 2400);
-
-            return true;
-          } catch {
-            return false;
-          }
-        })();
-
-        // 'Embed' mode means "always use YouTube's player" — never upgrade there.
-        const upgraded = mode === 'embed' ? false : await upgrade;
-
-        /* ── nothing playing yet → the verified embed path ─────────────── */
-
-        if (!upgraded && !embedStarted) {
-          if (mode !== 'direct') {
-            try {
-              wireEmbed();
-              await startEmbedVerified(track);
-              notePlay(track);
-              recordHistory();
-              return;
-            } catch (e: any) {
-              set({ loading: false, playing: false, error: e?.message ?? 'Gaana start nahi hua.' });
-              return;
-            }
-          }
+        if (mode === 'direct') {
           set({
             loading: false,
             playing: false,
@@ -477,16 +451,14 @@ export const usePlayer = create<PlayerState>()(
           return;
         }
 
-        if (!track.duration) {
-          try {
-            const meta = await resolveMeta(track.id);
-            set((s) => ({
-              duration: meta.duration,
-              current: s.current ? { ...s.current, duration: meta.duration } : s.current,
-            }));
-          } catch {
-            /* duration stays unknown — the player still works */
-          }
+        /* ── 2. no DSP stream → the official player ───────────────────── */
+
+        try {
+          await fallbackToEmbed();
+          if (!track.duration) void fillDuration(track.id);
+          return;
+        } catch (e: any) {
+          set({ loading: false, playing: false, error: e?.message ?? 'Gaana start nahi hua.' });
         }
       },
 
@@ -626,6 +598,43 @@ export const usePlayer = create<PlayerState>()(
 
       selfTest: false,
       setSelfTest: (v) => set({ selfTest: v }),
+      playDemo: async () => {
+        set({ loading: true, error: null });
+        try {
+          const url = await demoUrl();
+          const d = activeDeck();
+          if (!d.ctx) await d.init();
+          await d.load(url);
+          d.setMode('studio');
+          d.apply(get().preset, get().presetIntensity);
+          await d.play();
+          youtube.stop();
+          d.el.onended = () => {
+            // loop the bed while the user auditions presets
+            d.seek(0);
+            void d.play();
+          };
+          d.el.onerror = null;
+          set({
+            backend: 'audio',
+            playing: true,
+            loading: false,
+            index: -1,
+            queue: [],
+            position: 0,
+            duration: 27,
+            current: {
+              id: 'aw-demo',
+              title: 'Preset Lab demo',
+              artist: 'AnkitWave 09D · app me generate hua',
+              duration: 27,
+            },
+          });
+        } catch {
+          set({ loading: false, error: 'Demo render nahi hua — dobara try karo.' });
+        }
+      },
+
       retry: async () => {
         const s = get();
         if (s.index < 0) {
@@ -764,6 +773,18 @@ function maybeCrossfade() {
  * really rolls (muted-start ladder lives in youtube.ts) and only then reports
  * "playing". Throws with a human message when YouTube refuses.
  */
+async function fillDuration(id: string) {
+  try {
+    const meta = await resolveMeta(id);
+    usePlayer.setState((s) => ({
+      duration: meta.duration,
+      current: s.current && s.current.id === id ? { ...s.current, duration: meta.duration } : s.current,
+    }));
+  } catch {
+    /* unknown duration is fine */
+  }
+}
+
 async function startEmbedVerified(track: Track): Promise<void> {
   await youtube.play(track.id);
   youtube.setVolume(usePlayer.getState().volume);

@@ -6,7 +6,7 @@ import { Icon } from '../components/Icon';
 import { tap } from '../lib/native';
 
 export function Presets() {
-  const { presetId, setPreset, setView, current } = usePlayer();
+  const { presetId, setPreset, setView, current, playDemo, playing } = usePlayer();
   const [tag, setTag] = useState<'all' | PresetTag>('all');
   const [q, setQ] = useState('');
   const [tune, setTune] = useState(false);
@@ -45,6 +45,32 @@ export function Presets() {
       </div>
 
       <PresetHero />
+
+      {/* Preset Lab: a demo bed the app renders itself, so any preset can be
+          heard immediately — no network, no mirrors, no embed. */}
+      <div className="card p-3.5">
+        <div className="flex items-center gap-2">
+          <Icon name="wave" size={16} className="text-accent" />
+          <div className="text-[13px] font-semibold">Preset Lab — farq kaan se suno</div>
+          {current?.id === 'aw-demo' && playing && (
+            <span className="ml-auto chip !border-accent/40 !py-0.5 !text-[9px] !text-accent">demo chal raha hai</span>
+          )}
+        </div>
+        <p className="mt-1 text-[11px] leading-snug text-muted">
+          27 second ka gaana app ke andar hi banta hai (internet ki zarurat nahi). Isko chalao, phir
+          koi bhi preset tap karo — 8D, bass, tape, sab turant feel hoga.
+        </p>
+        <div className="mt-2 flex gap-1.5">
+          <button className="btn-accent px-3 py-1.5 text-[12px]" onClick={() => void playDemo()}>
+            <Icon name="play" size={13} /> Demo bajao
+          </button>
+          {current?.id === 'aw-demo' && (
+            <button className="btn px-3 py-1.5 text-[12px]" onClick={() => setView('player')}>
+              Player kholo
+            </button>
+          )}
+        </div>
+      </div>
 
       <button
         onClick={() => setTune((v) => !v)}

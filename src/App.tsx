@@ -4,10 +4,7 @@ import { activeDeck, setAllVolumes } from './lib/audio';
 import { Icon } from './components/Icon';
 import { initBackButton, initStatusBar, shareApp } from './lib/native';
 import { applyTypography } from './lib/type';
-import { initMediaSession, syncMediaSession } from './lib/mediaSession';
 import { youtube } from './lib/youtube';
-import { checkPerms, initPermWatch, isNativeShell } from './lib/perms';
-import { PermissionSheet } from './components/PermissionGate';
 import { SelfTest } from './components/SelfTest';
 import { PlayerBar } from './components/PlayerBar';
 import { TrackArt } from './components/Bits';
@@ -49,92 +46,6 @@ export default function App() {
     retry,
   } = usePlayer();
   const [splash, setSplash] = useState(true);
-  const [permSheet, setPermSheet] = useState(false);
-
-  // Watch permission state (it changes while we are in the Android settings).
-  useEffect(() => {
-    initPermWatch();
-  }, []);
-
-  // First launch: explain before asking. Re-ask at most every two days, and
-  // never nag while everything is already granted.
-  useEffect(() => {
-    if (splash || !isNativeShell()) return;
-    let alive = true;
-    void checkPerms(true).then((s) => {
-      if (!alive) return;
-      const missing = s.notifications !== 'granted' || s.battery !== 'granted';
-      if (!missing) return;
-      let last = 0;
-      try {
-        last = Number(localStorage.getItem('aw-perms-asked') ?? 0);
-      } catch {
-        last = 0;
-      }
-      if (Date.now() - last > 2 * 864e5) setPermSheet(true);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [splash]);
-
-  const closePermSheet = () => {
-    try {
-      localStorage.setItem('aw-perms-asked', String(Date.now()));
-    } catch {
-      /* ignore */
-    }
-    setPermSheet(false);
-  };
-
-  // Lock-screen / notification / headset buttons → the same store actions.
-  useEffect(() => {
-    initMediaSession({
-      onPlay: () => {
-        const s = usePlayer.getState();
-        if (!s.playing) void s.toggle();
-      },
-      onPause: () => {
-        const s = usePlayer.getState();
-        if (s.playing) void s.toggle();
-      },
-      onNext: () => void usePlayer.getState().next(),
-      onPrev: () => void usePlayer.getState().prev(),
-      onStop: () => {
-        const s = usePlayer.getState();
-        if (s.playing) void s.toggle();
-      },
-    });
-  }, []);
-
-  // Keep the media notification in step with playback (and keep the
-  // foreground service alive while a track is loaded).
-  useEffect(() => {
-    void syncMediaSession(current ? { title: current.title, artist: current.artist } : null, playing);
-  }, [current?.id, playing]);
-
-  // Keep the YouTube player on screen in the right shape: full card on the
-  // player tab, small corner window everywhere else (off-screen iframes get
-  // throttled and the audio stalls), completely gone for direct streams.
-  useEffect(() => {
-    if (backend !== 'yt') {
-      youtube.hide();
-      return;
-    }
-    if (view !== 'player') youtube.dockMini();
-  }, [backend, view]);
-
-  // Coming back to the app: make sure the audio clock is running again.
-  useEffect(() => {
-    const onVis = () => {
-      if (document.visibilityState !== 'visible') return;
-      const d = activeDeck();
-      if (d.ctx?.state === 'suspended' && usePlayer.getState().playing) void d.ctx.resume();
-      setAllVolumes(usePlayer.getState().volume);
-    };
-    document.addEventListener('visibilitychange', onVis);
-    return () => document.removeEventListener('visibilitychange', onVis);
-  }, []);
   const [recovery, setRecovery] = useState(false);
 
   // Re-sync persisted theme + preset after zustand rehydrates.
@@ -301,7 +212,7 @@ export default function App() {
           <div className="px-1 pt-2 text-[10px] leading-relaxed text-muted/70">
             YouTube only · no DB
             <br />
-            ₹0 · v0.7.3
+            ₹0 · v0.8.0
           </div>
         </div>
       </aside>
@@ -400,7 +311,6 @@ export default function App() {
         </nav>
       </div>
 
-      <PermissionSheet open={permSheet && !splash} onClose={closePermSheet} />
       <SelfTest />
 
       {error && (

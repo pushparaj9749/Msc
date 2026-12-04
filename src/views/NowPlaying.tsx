@@ -260,7 +260,7 @@ export function NowPlaying() {
         >
           <Icon name="wave" size={13} className="shrink-0" />
           <span className="flex-1">
-            “{activePreset.name}” ke liye direct stream chahiye (embed pe DSP nahi chalta) — tap karke try karo
+            “{activePreset.name}” ke liye direct stream chahiye (embed pe DSP nahi chalta) — tap karke try karo, ya Sound Lab → Preset Lab demo sun lo
           </span>
           <Icon name="chevronRight" size={13} className="shrink-0" />
         </button>
