@@ -1,0 +1,301 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ────────────────────────────────────────────────────────────
+   AnkitWave 09D — design tokens
+   No `color-mix()` anywhere: older Android WebViews drop it and
+   the whole UI collapses to black. Every translucent colour is a
+   plain rgba() variable written by the theme engine (JS).
+   ──────────────────────────────────────────────────────────── */
+:root {
+  color-scheme: dark;
+
+  --accent: #00e5ff;
+  --accent-2: #00a3c4;
+  --ink: #eef4f8;
+  --surface: #0a0b0e;
+  --panel: #111318;
+  --line: #232833;
+  --muted: #8b95a3;
+
+  /* derived — overwritten by applyTheme() */
+  --accent-rgb: 0, 229, 255;
+  --accent-2-rgb: 0, 163, 196;
+  --ink-rgb: 238, 244, 248;
+  --surface-rgb: 10, 11, 14;
+  --panel-rgb: 17, 19, 24;
+  --line-rgb: 35, 40, 51;
+  --muted-rgb: 139, 149, 163;
+
+  --accent-soft: rgba(0, 229, 255, 0.14);
+  --accent-weak: rgba(0, 229, 255, 0.07);
+  --panel-soft: rgba(17, 19, 24, 0.72);
+  --line-soft: rgba(35, 40, 51, 0.9);
+  --glow-a: rgba(0, 229, 255, 0.22);
+  --glow-b: rgba(0, 163, 196, 0.18);
+  --hover: rgba(255, 255, 255, 0.06);
+  --track: rgba(255, 255, 255, 0.12);
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  overscroll-behavior: none;
+}
+
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-ui, 'Inter'), system-ui, sans-serif;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* ambient bloom behind everything */
+body::before {
+  content: '';
+  position: fixed;
+  inset: -25%;
+  background:
+    radial-gradient(40% 42% at 18% 6%, var(--glow-a), transparent 62%),
+    radial-gradient(42% 40% at 84% 94%, var(--glow-b), transparent 62%);
+  filter: blur(34px);
+  opacity: 0.9;
+  pointer-events: none;
+  z-index: 0;
+  animation: drift 26s ease-in-out infinite alternate;
+}
+
+@keyframes drift {
+  0% {
+    transform: translate3d(-2%, -1%, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(2%, 2%, 0) scale(1.08);
+  }
+}
+
+::selection {
+  background: var(--accent);
+  color: #04070a;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+*::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 99px;
+}
+
+@layer components {
+  .glass {
+    background: var(--panel-soft);
+    backdrop-filter: blur(20px) saturate(140%);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    border: 1px solid var(--line-soft);
+  }
+
+  .card {
+    @apply glass rounded-2xl;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-all duration-200;
+    border: 1px solid var(--line);
+    color: var(--ink);
+    background: var(--panel-soft);
+  }
+  .btn:hover {
+    border-color: var(--accent);
+    background: var(--accent-weak);
+  }
+  .btn:active {
+    transform: scale(0.97);
+  }
+
+  .btn-accent {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #04070a;
+    border-color: transparent;
+    font-weight: 700;
+    box-shadow: 0 10px 34px -14px var(--accent);
+  }
+  .btn-accent:hover {
+    filter: brightness(1.08);
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    border-color: transparent;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm transition-all;
+    border: 1px solid transparent;
+    color: var(--muted);
+  }
+  .btn-ghost:hover {
+    color: var(--ink);
+    background: var(--hover);
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium tracking-wide uppercase;
+    border: 1px solid var(--line);
+    color: var(--muted);
+  }
+
+  .input {
+    @apply w-full rounded-xl px-4 py-2.5 text-sm outline-none transition-all;
+    background: var(--panel-soft);
+    border: 1px solid var(--line);
+    color: var(--ink);
+  }
+  .input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .input::placeholder {
+    color: var(--muted);
+  }
+
+  .title-xl {
+    font-family: var(--font-display, 'Sora'), sans-serif;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+  }
+
+  .label {
+    @apply text-[11px] font-semibold uppercase tracking-[0.16em];
+    color: var(--muted);
+  }
+
+  .row-hover:hover {
+    background: var(--hover);
+  }
+
+  .switch {
+    @apply relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200;
+    background: var(--track);
+  }
+  .switch[data-on='true'] {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  }
+  .switch span {
+    @apply absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white transition-transform duration-200;
+  }
+  .switch[data-on='true'] span {
+    transform: translateX(20px);
+  }
+}
+
+/* range slider */
+input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--track);
+  outline: none;
+  cursor: pointer;
+}
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  height: 14px;
+  width: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent);
+}
+input[type='range']::-moz-range-thumb {
+  height: 14px;
+  width: 14px;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+/* equalizer bars */
+@keyframes eq {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+.eq span {
+  display: block;
+  width: 3px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--accent);
+  transform-origin: bottom;
+  animation: eq 0.9s ease-in-out infinite;
+}
+.eq span:nth-child(2) {
+  animation-delay: 0.18s;
+}
+.eq span:nth-child(3) {
+  animation-delay: 0.36s;
+}
+.eq span:nth-child(4) {
+  animation-delay: 0.54s;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* sleep / amoled mode */
+body.sleep-mode {
+  background: #000;
+}
+html,
+body {
+  overflow-x: hidden;
+  overscroll-behavior-x: none;
+}
+
+body.sleep-mode::before {
+  display: none;
+}
+
+/* bottom-sheet entry for the permission explainer */
+@keyframes sheet-in {
+  0% {
+    transform: translate3d(0, 26px, 0) scale(0.98);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+}
+
+/* the official YouTube player is parked as a fixed box; it must fill it */
+#yt-host,
+#yt-host > div,
+#yt-host iframe {
+  width: 100% !important;
+  height: 100% !important;
+  border: 0 !important;
+  display: block;
+}

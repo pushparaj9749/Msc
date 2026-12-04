@@ -1,0 +1,38 @@
+# ── APK signing keys — KABHI COMMIT NAHI ──────────────────────
+*.jks
+*.keystore
+*.b64
+keystore.b64
+CREDENTIALS.txt
+
+# ── Node / build ──────────────────────────────────────────────
+node_modules/
+dist/
+dist-ssr/
+*.local
+.vite/
+coverage/
+
+# ── Android / Capacitor ───────────────────────────────────────
+android/app/release.jks
+android/.gradle/
+android/build/
+android/app/build/
+*.apk
+*.aab
+
+# ── Env / secrets ─────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+
+# ── OS / editor ───────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+android/app/src/main/assets/public
+
+# typescript incremental build cache
+tsconfig.tsbuildinfo
